@@ -1,0 +1,113 @@
+# OS-agnostic canonical package manifests grouped by feature.
+# Editing this file automatically re-triggers run_onchange_before_10-install-packages.sh.tmpl.
+
+packages:
+  common:
+    core:
+      - git
+      - curl
+      - wget
+      - tar
+      - xz
+      - fontconfig
+    zsh:
+      - zsh
+      - ripgrep
+      - fd
+      - fzf
+      - direnv
+      - zoxide
+    sheldon:
+      - sheldon
+    starship:
+      - starship
+    atuin:
+      - atuin
+    herdr:
+      - herdr
+    nvim:
+      - neovim
+      - nodejs
+      - go
+      - python
+      - rust
+    gh:
+      - gh
+    pi:
+      - pi
+  gui:
+    ghostty:
+      - ghostty
+      - font-fira-code-nerd
+
+package_map:
+  darwin:
+    nodejs:
+      formula: node
+    ghostty:
+      cask: ghostty
+    font-fira-code-nerd:
+      cask: font-fira-code-nerd-font
+    pi:
+      custom: pi
+    tar:
+      skip: true
+    fontconfig:
+      skip: true
+  linux-debian:
+    fd:
+      apt: [fd-find]
+    nodejs:
+      apt: [nodejs, npm]
+    go:
+      apt: [golang]
+    python:
+      apt: [python3, python3-pip, python3-venv]
+    rust:
+      apt: [rustc, cargo]
+    xz:
+      apt: [xz-utils]
+    zoxide:
+      apt_if_available: zoxide
+      fallback_custom: zoxide
+    gh:
+      apt_if_available: gh
+    sheldon:
+      custom: sheldon
+    starship:
+      custom: starship
+    atuin:
+      custom: atuin
+    herdr:
+      custom: herdr
+    pi:
+      custom: pi
+    ghostty:
+      custom: ghostty
+    font-fira-code-nerd:
+      custom: nerd_font
+  linux-fedora:
+    fd:
+      dnf: [fd-find]
+    nodejs:
+      dnf: [nodejs, npm]
+    go:
+      dnf: [golang]
+    python:
+      dnf: [python3, python3-pip]
+    rust:
+      dnf: [rust, cargo]
+    sheldon:
+      custom: sheldon
+    starship:
+      custom: starship
+    atuin:
+      custom: atuin
+    herdr:
+      custom: herdr
+    pi:
+      custom: pi
+    ghostty:
+      custom: ghostty
+    font-fira-code-nerd:
+      custom: nerd_font

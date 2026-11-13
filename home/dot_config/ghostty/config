@@ -1,0 +1,6 @@
+# Ghostty Configuration
+font-family = FiraCode Nerd Font
+font-size = 16
+
+# Fix "xterm-ghostty unknown terminal" over ssh
+shell-integration-features = ssh-env,ssh-terminfo

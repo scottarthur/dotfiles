@@ -1,0 +1,19 @@
+# Readline configuration — Vi editing mode everywhere (bash, python, sqlite3, etc.)
+set editing-mode vi
+set show-mode-in-prompt on
+set vi-ins-mode-string \1\e[6 q\2
+set vi-cmd-mode-string \1\e[2 q\2
+set keyseq-timeout 10
+set colored-stats on
+set completion-ignore-case on
+
+$if mode=vi
+set keymap vi-command
+"gg": beginning-of-history
+"G": end-of-history
+
+set keymap vi-insert
+"\C-l": clear-screen
+"\C-p": history-search-backward
+"\C-n": history-search-forward
+$endif

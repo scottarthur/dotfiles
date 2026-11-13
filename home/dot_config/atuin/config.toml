@@ -1,0 +1,4 @@
+# Atuin configuration — Vi-aware history search
+keymap_mode = "auto"
+enter_accept = false
+style = "compact"

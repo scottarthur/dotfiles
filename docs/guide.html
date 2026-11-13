@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dotfiles Field Guide — Ghostty · Herdr · Zsh · Neovim · Chezmoi</title>
+<style>
+  :root {
+    --base: #1e1e2e;
+    --mantle: #181825;
+    --crust: #11111b;
+    --surface0: #313244;
+    --surface1: #45475a;
+    --surface2: #585b70;
+    --text: #cdd6f4;
+    --subtext1: #bac2de;
+    --subtext0: #a6adc8;
+    --overlay0: #6c7086;
+    --blue: #89b4fa;
+    --lavender: #b4befe;
+    --mauve: #cba6f7;
+    --pink: #f5c2e7;
+    --red: #f38ba8;
+    --peach: #fab387;
+    --yellow: #f9e2af;
+    --green: #a6e3a1;
+    --teal: #94e2d5;
+    --sky: #89dceb;
+    --radius: 10px;
+    --mono: ui-monospace, "FiraCode Nerd Font", "Fira Code", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--base);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  aside {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--mantle);
+    border-right: 1px solid var(--surface0);
+    padding: 1.5rem 1.1rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .brand {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--mauve);
+    margin-bottom: 0.25rem;
+  }
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--subtext0);
+    margin-bottom: 1.4rem;
+  }
+  nav a {
+    display: block;
+    padding: 0.42rem 0.65rem;
+    margin-bottom: 0.2rem;
+    border-radius: 6px;
+    color: var(--subtext1);
+    text-decoration: none;
+    font-size: 0.88rem;
+    transition: background 0.15s, color 0.15s;
+  }
+  nav a:hover, nav a.active {
+    background: var(--surface0);
+    color: var(--blue);
+  }
+  .nav-group {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--overlay0);
+    margin: 1.1rem 0 0.4rem 0.65rem;
+  }
+
+  /* Main content */
+  main {
+    flex: 1;
+    max-width: 1040px;
+    padding: 2.5rem 3rem 5rem;
+    margin: 0 auto;
+  }
+  h1, h2, h3, h4 {
+    color: var(--text);
+    line-height: 1.25;
+    margin-top: 2.2rem;
+    margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-size: 2.1rem;
+    margin-top: 0;
+    background: linear-gradient(90deg, var(--mauve), var(--blue), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  h2 {
+    font-size: 1.45rem;
+    border-bottom: 1px solid var(--surface0);
+    padding-bottom: 0.45rem;
+    color: var(--lavender);
+  }
+  h3 { font-size: 1.1rem; color: var(--blue); }
+  p { color: var(--subtext1); margin: 0.6rem 0 1rem; }
+
+  .lead { font-size: 1.05rem; color: var(--subtext1); max-width: 72ch; }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0 1.8rem;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: var(--mantle);
+    border: 1px solid var(--surface1);
+    color: var(--teal);
+  }
+
+  /* Interactive Stack */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 1.25rem;
+    margin: 1.2rem 0 1.8rem;
+    align-items: start;
+  }
+  .stack-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .layer-btn {
+    text-align: left;
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+    border-left: 4px solid var(--surface2);
+    border-radius: 8px;
+    padding: 0.75rem 0.95rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: var(--sans);
+  }
+  .layer-btn:hover { border-color: var(--surface2); background: var(--surface0); }
+  .layer-btn.active {
+    background: var(--surface0);
+    border-color: var(--blue);
+    border-left-color: var(--mauve);
+  }
+  .layer-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .layer-tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--peach);
+  }
+  .layer-brief {
+    font-size: 0.8rem;
+    color: var(--subtext0);
+    margin-top: 0.2rem;
+  }
+  .layer-detail {
+    background: var(--mantle);
+    border: 1px solid var(--surface1);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.4rem;
+    min-height: 290px;
+  }
+  .layer-detail h3 { margin-top: 0; }
+  .layer-detail ul { margin: 0.5rem 0 0.8rem; padding-left: 1.2rem; color: var(--subtext1); }
+  .layer-detail li { margin-bottom: 0.35rem; }
+
+  /* Cards & Grids */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .card {
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+    border-radius: var(--radius);
+    padding: 1rem 1.15rem;
+  }
+  .card h4 { margin: 0 0 0.45rem; color: var(--green); font-size: 0.98rem; }
+  .card p, .card li { font-size: 0.88rem; color: var(--subtext1); }
+  .card ul { margin: 0.35rem 0 0; padding-left: 1.15rem; }
+
+  /* Code blocks */
+  .code-wrap {
+    position: relative;
+    margin: 0.75rem 0 1.15rem;
+  }
+  pre {
+    margin: 0;
+    background: var(--crust);
+    border: 1px solid var(--surface0);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 0.83rem;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    color: var(--peach);
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.5rem;
+    background: var(--surface0);
+    border: 1px solid var(--surface1);
+    color: var(--subtext1);
+    border-radius: 5px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--surface1); color: var(--text); }
+
+  /* Tabs for Workflows */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 1rem 0 0.75rem;
+  }
+  .tab-btn {
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+    color: var(--subtext0);
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+  .tab-btn.active {
+    background: var(--surface0);
+    color: var(--yellow);
+    border-color: var(--yellow);
+  }
+  .tab-panel {
+    display: none;
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.35rem;
+  }
+  .tab-panel.active { display: block; }
+  .tab-panel h3 { margin-top: 0; }
+
+  /* Searchable Reference Table */
+  .search-bar {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 240px;
+    background: var(--crust);
+    border: 1px solid var(--surface1);
+    border-radius: 7px;
+    padding: 0.55rem 0.85rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+  }
+  .search-bar input:focus { outline: none; border-color: var(--blue); }
+  .filter-chip {
+    background: var(--mantle);
+    border: 1px solid var(--surface1);
+    color: var(--subtext1);
+    border-radius: 7px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .filter-chip.active {
+    background: var(--surface0);
+    border-color: var(--mauve);
+    color: var(--mauve);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.5rem 0 1.5rem;
+    font-size: 0.87rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--surface0);
+  }
+  th {
+    color: var(--subtext0);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--mantle);
+  }
+  tr:hover td { background: rgba(49, 50, 68, 0.4); }
+  kbd {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    background: var(--surface0);
+    border: 1px solid var(--surface2);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0.08rem 0.38rem;
+    color: var(--yellow);
+    white-space: nowrap;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 4px;
+    background: var(--surface0);
+    color: var(--sky);
+  }
+
+  .callout {
+    background: var(--mantle);
+    border-left: 4px solid var(--blue);
+    border-radius: 6px;
+    padding: 0.85rem 1.05rem;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+    color: var(--subtext1);
+  }
+  .callout.warn { border-left-color: var(--peach); }
+  .callout strong { color: var(--text); }
+
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    aside { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--surface0); }
+    main { padding: 1.5rem 1.25rem 3rem; }
+    .stack-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">dotfiles-v2</div>
+  <div class="brand-sub">macOS &amp; Linux · Chezmoi Baseline</div>
+  <nav>
+    <div class="nav-group">Overview</div>
+    <a href="#architecture">How the Stack Fits Together</a>
+    <a href="#components">Each Tool's Role</a>
+
+    <div class="nav-group">Workflows</div>
+    <a href="#workflows">Daily Workflows</a>
+    <a href="#vi-everywhere">Vi Mode Everywhere</a>
+    <a href="#chezmoi-ops">Chezmoi &amp; Cross-OS</a>
+
+    <div class="nav-group">Reference</div>
+    <a href="#cheatsheet">Searchable Key &amp; Command Reference</a>
+    <a href="#files">Config Map</a>
+  </nav>
+</aside>
+
+<main>
+  <h1>Your Minimalist Dotfiles Guide</h1>
+  <p class="lead">
+    A unified, cross-platform terminal environment spanning macOS, Debian/Ubuntu, and Fedora—managed by
+    <strong>chezmoi</strong>, rendered in <strong>Ghostty</strong>, multiplexed by <strong>Herdr TUI</strong>,
+    driven by sub-20ms <strong>Zsh</strong>, and edited in <strong>Neovim</strong> with Vi mode everywhere.
+  </p>
+  <div class="pill-row">
+    <span class="pill">chezmoi (.chezmoiroot: home)</span>
+    <span class="pill">Ghostty (FiraCode Nerd Font 16)</span>
+    <span class="pill">Herdr TUI (prefix: Ctrl-j)</span>
+    <span class="pill">Zsh + Sheldon + Starship + Atuin</span>
+    <span class="pill">Neovim 0.11+ (Leader: Space)</span>
+    <span class="pill">Catppuccin Mocha</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <section id="architecture">
+    <h2>1. How the Stack Fits Together</h2>
+    <p>
+      Every layer has one clear responsibility with zero overlap (no Oh My Zsh, no Fish, no tmux competing with Herdr).
+      Click any layer below to inspect how it connects to the layers above and below it.
+    </p>
+
+    <div class="stack-grid">
+      <div class="stack-layers" id="stackLayers">
+        <button class="layer-btn active" data-layer="chezmoi">
+          <div class="layer-title">1. Chezmoi <span class="layer-tag">Provisioning &amp; Sync</span></div>
+          <div class="layer-brief">Templates OS differences, installs packages, skips GUI on headless Linux</div>
+        </button>
+        <button class="layer-btn" data-layer="ghostty">
+          <div class="layer-title">2. Ghostty <span class="layer-tag">GPU Terminal</span></div>
+          <div class="layer-brief">Metal/GTK4 rendering, Kitty graphics, SSH terminfo integration</div>
+        </button>
+        <button class="layer-btn" data-layer="herdr">
+          <div class="layer-title">3. Herdr TUI <span class="layer-tag">Agent Multiplexer</span></div>
+          <div class="layer-brief">Persistent workspaces/panes, live agent status sidebar, Ctrl-j prefix</div>
+        </button>
+        <button class="layer-btn" data-layer="zsh">
+          <div class="layer-title">4. Zsh + Rust CLI Stack <span class="layer-tag">Shell &amp; History</span></div>
+          <div class="layer-brief">Sheldon, Starship, Atuin, Zoxide, direnv, fzf-tab, Readline Vi mode</div>
+        </button>
+        <button class="layer-btn" data-layer="nvim">
+          <div class="layer-title">5. Neovim <span class="layer-tag">Editor &amp; Debugger</span></div>
+          <div class="layer-brief">lazy.nvim, Telescope, Treesitter, Mason LSPs, nvim-cmp, DAP</div>
+        </button>
+        <button class="layer-btn" data-layer="agents">
+          <div class="layer-title">6. Gh &amp; Pi <span class="layer-tag">CLI &amp; Coding Agents</span></div>
+          <div class="layer-brief">GitHub CLI defaults + Pi agentic coding tool settings</div>
+        </button>
+      </div>
+
+      <div class="layer-detail" id="layerDetail"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="components">
+    <h2>2. What Each Tool Adds to the Whole</h2>
+    <div class="cards">
+      <div class="card">
+        <h4>Ghostty (Outer Terminal)</h4>
+        <ul>
+          <li><strong>Why it's here:</strong> GPU-accelerated rendering (Metal on Mac, GTK4/Vulkan/OpenGL on Linux) with a single plain-text config.</li>
+          <li><strong>Kitty Graphics + DEC 2026:</strong> Renders inline images and prevents tearing during fast streaming agent output.</li>
+          <li><strong>SSH Fix:</strong> <code>ssh-env,ssh-terminfo</code> avoids <code>xterm-ghostty: unknown terminal type</code> errors on remote boxes.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Herdr TUI (Replaces tmux)</h4>
+        <ul>
+          <li><strong>Why tmux was dropped:</strong> Running tmux inside Herdr breaks Herdr's PTY agent detection and requires passthrough hacks for Kitty graphics.</li>
+          <li><strong>Agent Awareness:</strong> Left sidebar tracks panes as <code>working</code>, <code>blocked</code>, <code>done</code>, or <code>idle</code> across local and SSH workspaces.</li>
+          <li><strong>Familiar Muscle Memory:</strong> Configured with <code>prefix = "ctrl+j"</code> and <code>prefix+|</code> / <code>prefix+-</code> splits.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Zsh + Sheldon (Fast POSIX Shell)</h4>
+        <ul>
+          <li><strong>Startup Speed:</strong> Replaces Oh My Zsh with Sheldon (Rust plugin manager) + 24h cached <code>compinit</code> + apply-time Homebrew paths.</li>
+          <li><strong>POSIX Parity:</strong> Agent-generated Bash snippets paste cleanly without Fish syntax translation.</li>
+          <li><strong>Fuzzy Tab:</strong> <code>fzf-tab</code> backed by <code>fd</code>/<code>rg</code> turns Tab completion into an interactive fuzzy picker.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Starship · Atuin · Zoxide · direnv</h4>
+        <ul>
+          <li><strong>Starship:</strong> Fast prompt showing git status, SSH hostname, and Vi normal/insert mode (<code>❮</code> vs <code>❯</code>).</li>
+          <li><strong>Atuin:</strong> Replaces <code>Ctrl-r</code> with a SQLite history DB tracking exit codes, duration, host, and directory.</li>
+          <li><strong>Zoxide:</strong> Hooks <code>cd</code> for frecency jumps (<code>cd proj</code>).</li>
+          <li><strong>direnv:</strong> Auto-loads per-repo <code>.envrc</code> secrets/env vars.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Neovim (Modern Lua IDE)</h4>
+        <ul>
+          <li><strong>Native 0.11+ LSP:</strong> Uses <code>vim.lsp.config</code> / <code>vim.lsp.enable</code> + Mason for Go, Python, TS/JS, Lua, Rust, JSON, YAML.</li>
+          <li><strong>Clean Separation:</strong> <code>vim-tmux-navigator</code> removed; pure Neovim <code>&lt;C-h/j/k/l&gt;</code> splits inside Herdr panes.</li>
+          <li><strong>Built-in DAP:</strong> Breakpoints &amp; UI debugging for Go and Python out of the box.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Chezmoi (Cross-OS Glue)</h4>
+        <ul>
+          <li><strong>Single Source of Truth:</strong> <code>packages.yaml</code> maps OS-agnostic tool names to Homebrew, apt, dnf, and fallback installers.</li>
+          <li><strong>Headless Aware:</strong> Automatically skips Ghostty &amp; Nerd Fonts on headless Linux servers.</li>
+          <li><strong>Change-Driven Scripts:</strong> Package &amp; plugin scripts re-run only when their inputs change.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="workflows">
+    <h2>3. Common Workflows</h2>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="wf-agent">Agentic Dev Session</button>
+      <button class="tab-btn" data-tab="wf-notes">Quick Notes &amp; Git</button>
+      <button class="tab-btn" data-tab="wf-nvim">Neovim Editing &amp; Debug</button>
+      <button class="tab-btn" data-tab="wf-ssh">New Machine &amp; SSH</button>
+    </div>
+
+    <div class="tab-panel active" id="wf-agent">
+      <h3>Running Parallel AI Agents in Herdr + Ghostty</h3>
+      <ol>
+        <li>Open <strong>Ghostty</strong> and launch Herdr with <code>h</code> (alias for <code>herdr</code>).</li>
+        <li>Create or switch workspaces in the left sidebar (<kbd>Ctrl-j</kbd> then <kbd>w</kbd>, or <kbd>Ctrl-j</kbd> <kbd>Shift-N</kbd> for a new workspace).</li>
+        <li>Split panes side-by-side (<kbd>Ctrl-j</kbd> <kbd>|</kbd> or <kbd>v</kbd>) or stacked (<kbd>Ctrl-j</kbd> <kbd>-</kbd>): run <code>pi</code> or <code>c</code> (<code>claude</code> with clean nvim) in one pane, Neovim/tests in the other.</li>
+        <li>Watch the Herdr sidebar: any pane waiting for approval flags as <strong>blocked</strong> so you don't have to tab-hunt.</li>
+        <li>Need to inspect long agent output? Hit <kbd>Ctrl-j</kbd> <kbd>[</kbd> for Vi scrollback copy mode, or <kbd>Ctrl-j</kbd> <kbd>e</kbd> to open the entire pane scrollback directly in <code>nvim</code>.</li>
+        <li>Detach anytime with <kbd>Ctrl-j</kbd> <kbd>q</kbd> — agents keep running in the background; reattach via <code>herdr</code> locally or over SSH.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel" id="wf-notes">
+      <h3>Ported Shell Workflows (Notes, Git, K8s)</h3>
+      <ul>
+        <li><strong>Capture a quick note:</strong> <code>an "Investigate Herdr OSC 7501"</code> appends a timestamped entry to iCloud <code>notes.md</code> (macOS) or <code>~/notes.md</code> (Linux).</li>
+        <li><strong>Open &amp; write interactively:</strong> <code>n</code> (or <code>notes</code>) appends a timestamp and drops you into Neovim in insert mode at the end of the file; <code>vn</code> opens it for viewing.</li>
+        <li><strong>Rebase feature branch cleanly:</strong> <code>refreb</code> auto-detects <code>main</code> vs <code>master</code>, pulls latest, switches back to your branch, and starts <code>git rebase -i</code>.</li>
+        <li><strong>Grab Kubernetes pod name:</strong> <code>pn my-service prod</code> runs <code>kubectl get pod -l app.kubernetes.io/name=my-service -n prod -o name</code>.</li>
+        <li><strong>Recalling complex commands:</strong> Press <kbd>Ctrl-r</kbd> for <strong>Atuin</strong> (filter by directory, host, or exit code 0). Press <kbd>Ctrl-f</kbd> to accept a gray <code>zsh-autosuggestions</code> hint.</li>
+      </ul>
+    </div>
+
+    <div class="tab-panel" id="wf-nvim">
+      <h3>Code Navigation, LSP &amp; Debugging in Neovim</h3>
+      <ul>
+        <li><strong>Discover keybindings:</strong> Press <kbd>Space</kbd> and pause 300ms — <strong>which-key</strong> pops up all <code>&lt;leader&gt;</code> groups (<code>f</code> Find, <code>g</code> Git, <code>l</code> LSP, <code>b</code> Buffer, <code>d</code> Debug).</li>
+        <li><strong>Jump anywhere fast:</strong> <kbd>Space</kbd><kbd>f</kbd><kbd>f</kbd> (files), <kbd>Space</kbd><kbd>f</kbd><kbd>g</kbd> (ripgrep live grep), <kbd>Space</kbd><kbd>f</kbd><kbd>s</kbd> (LSP symbols), <kbd>Space</kbd><kbd>e</kbd> (toggle NvimTree).</li>
+        <li><strong>Navigate code &amp; splits:</strong> <kbd>gd</kbd> definition, <kbd>gr</kbd> references, <kbd>K</kbd> docs, <kbd>Space</kbd><kbd>r</kbd><kbd>n</kbd> rename, <kbd>Space</kbd><kbd>c</kbd><kbd>a</kbd> code action; move splits with <kbd>Ctrl-h/j/k/l</kbd> and buffers with <kbd>Shift-h/l</kbd>.</li>
+        <li><strong>Debug Go or Python:</strong> <kbd>Space</kbd><kbd>d</kbd><kbd>b</kbd> to toggle breakpoint, <kbd>Space</kbd><kbd>d</kbd><kbd>c</kbd> to launch/continue (auto-opens DAP UI), <kbd>Space</kbd><kbd>d</kbd><kbd>o</kbd> step over, <kbd>Space</kbd><kbd>d</kbd><kbd>i</kbd> step into.</li>
+      </ul>
+    </div>
+
+    <div class="tab-panel" id="wf-ssh">
+      <h3>Provisioning a New Machine &amp; SSH Setup</h3>
+      <p><strong>Fresh machine (macOS, Debian/Ubuntu, or Fedora):</strong></p>
+      <div class="code-wrap">
+        <button class="copy-btn" data-copy>Copy</button>
+        <pre><code>git clone &lt;your-repo-url&gt; ~/dotfiles
+cd ~/dotfiles
+./bootstrap.sh   # installs chezmoi if missing, then runs chezmoi init --source . --apply</code></pre>
+      </div>
+      <p><strong>Fixing Ghostty terminfo on a new Linux server (once per host):</strong></p>
+      <div class="code-wrap">
+        <button class="copy-btn" data-copy>Copy</button>
+        <pre><code>infocmp -x xterm-ghostty | ssh user@host -- tic -x -</code></pre>
+      </div>
+      <p><strong>On older machines that used legacy <code>dotfiles/install.sh</code>:</strong> unlink <code>~/.config</code> before running <code>chezmoi apply</code> if <code>~/.config</code> itself is a symlink to the old repo.</p>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="vi-everywhere">
+    <h2>4. Vi Editing Mode Everywhere</h2>
+    <p>Every interactive surface in this setup speaks Vi keybindings consistently:</p>
+    <table>
+      <thead>
+        <tr><th>Tool</th><th>How Vi Mode Is Enabled</th><th>Visual / Ergonomic Details</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Zsh</strong></td>
+          <td><code>bindkey -v</code>, <code>KEYTIMEOUT=1</code></td>
+          <td>Cursor switches between <strong>beam</strong> (insert) and <strong>block</strong> (normal). <kbd>Ctrl-e</kbd> opens the current command line in <code>nvim</code>. Completion menu supports <kbd>h</kbd>/<kbd>j</kbd>/<kbd>k</kbd>/<kbd>l</kbd>.</td>
+        </tr>
+        <tr>
+          <td><strong>Starship</strong></td>
+          <td><code>[character] vicmd_symbol</code></td>
+          <td>Prompt flips from green/red <code>❯</code> (insert) to yellow <code>❮</code> (normal mode).</td>
+        </tr>
+        <tr>
+          <td><strong>Atuin</strong></td>
+          <td><code>keymap_mode = "auto"</code></td>
+          <td>Inherits whatever Vi mode Zsh is in when you press <kbd>Ctrl-r</kbd>. Press <kbd>Esc</kbd> inside search to use <kbd>j</kbd>/<kbd>k</kbd>.</td>
+        </tr>
+        <tr>
+          <td><strong>Readline</strong></td>
+          <td><code>~/.inputrc</code> (<code>editing-mode vi</code>)</td>
+          <td>Enables Vi mode + beam/block cursor in <code>bash</code>, <code>python</code> REPL, <code>sqlite3</code>, <code>psql</code>, etc.</td>
+        </tr>
+        <tr>
+          <td><strong>Herdr</strong></td>
+          <td>Built-in copy mode (<kbd>Ctrl-j</kbd> <kbd>[</kbd>)</td>
+          <td>Navigate scrollback with <kbd>h/j/k/l</kbd>, search with <kbd>/</kbd>, select with <kbd>v</kbd>/<kbd>Space</kbd>, or edit in <code>nvim</code> with <kbd>Ctrl-j</kbd> <kbd>e</kbd>.</td>
+        </tr>
+        <tr>
+          <td><strong>Neovim</strong></td>
+          <td>Native</td>
+          <td><code>Space</code> leader, centered search/scroll (<code>nzzzv</code>, <code>&lt;C-d&gt;zz</code>), visual line move (<code>J</code>/<code>K</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="chezmoi-ops">
+    <h2>5. Managing &amp; Updating Your Config with Chezmoi</h2>
+    <div class="callout warn">
+      <strong>Remember:</strong> Unlike GNU Stow, chezmoi writes rendered files to <code>~</code> instead of symlinking them. Edit files inside the repo (or run <code>chezmoi edit ~/.zshrc</code>) and apply—or use <code>chezmoi re-add</code> if you tweaked a file directly in <code>~</code>.
+    </div>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>chezmoi diff                      # Preview file &amp; script diffs before touching ~
+chezmoi apply                     # Apply templates &amp; run any changed scripts
+chezmoi edit ~/.zshrc             # Edit source template directly in nvim
+chezmoi re-add ~/.config/herdr/config.toml   # Pull a live edit back into source
+chezmoi state delete-bucket --bucket=scriptState  # Force re-run of all run_onchange_ scripts</code></pre>
+    </div>
+    <p>
+      To add a new cross-platform package, add its canonical name to
+      <code>home/.chezmoidata/packages.yaml</code> (and any OS overrides under <code>package_map</code>).
+      Because <code>run_onchange_before_10-install-packages.sh.tmpl</code> embeds the SHA-256 hash of
+      <code>packages.yaml</code>, the next <code>chezmoi apply</code> automatically installs it once.
+    </p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="cheatsheet">
+    <h2>6. Searchable Key &amp; Command Reference</h2>
+    <div class="search-bar">
+      <input type="text" id="refSearch" placeholder="Filter by key, command, alias, or description (e.g. split, grep, blame, herdr)..." />
+      <button class="filter-chip active" data-scope="all">All</button>
+      <button class="filter-chip" data-scope="Herdr">Herdr</button>
+      <button class="filter-chip" data-scope="Zsh">Zsh</button>
+      <button class="filter-chip" data-scope="Neovim">Neovim</button>
+      <button class="filter-chip" data-scope="Chezmoi">Chezmoi</button>
+    </div>
+    <table id="refTable">
+      <thead>
+        <tr><th>Tool</th><th>Key / Command</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section id="files">
+    <h2>7. Repository Config Map</h2>
+    <table>
+      <thead>
+        <tr><th>Source Path (in repo)</th><th>Target / Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>.chezmoiroot</code></td><td>Points chezmoi to <code>home/</code></td></tr>
+        <tr><td><code>home/.chezmoi.toml.tmpl</code></td><td>Sets <code>sourceDir</code>, <code>osid</code> (<code>darwin</code> / <code>linux-debian</code> / <code>linux-fedora</code>), and <code>headless</code></td></tr>
+        <tr><td><code>home/.chezmoiignore</code></td><td>Ignores <code>.config/ghostty/**</code> when <code>headless = true</code></td></tr>
+        <tr><td><code>home/.chezmoidata/packages.yaml</code></td><td>OS-agnostic packages grouped by feature + OS mapping</td></tr>
+        <tr><td><code>home/.chezmoiscripts/run_onchange_before_10-install-packages.sh.tmpl</code></td><td>Installs missing Brew / apt / dnf packages when <code>packages.yaml</code> changes</td></tr>
+        <tr><td><code>home/.chezmoiscripts/run_onchange_after_20-setup-tools.sh.tmpl</code></td><td>Installs custom tools (<code>sheldon</code>, <code>starship</code>, <code>atuin</code>, <code>herdr</code>, <code>pi</code>, etc.), <code>fd</code> link, and syncs Sheldon</td></tr>
+        <tr><td><code>home/dot_zshrc.tmpl</code> → <code>~/.zshrc</code></td><td>Sub-20ms Zsh config (Vi mode, Sheldon, Starship, Atuin, Zoxide, direnv, functions)</td></tr>
+        <tr><td><code>home/dot_zshenv</code> → <code>~/.zshenv</code></td><td><code>EDITOR=nvim</code>, <code>VISUAL=nvim</code></td></tr>
+        <tr><td><code>home/dot_inputrc</code> → <code>~/.inputrc</code></td><td>Global Readline Vi mode</td></tr>
+        <tr><td><code>home/dot_config/sheldon/plugins.toml</code></td><td><code>zsh-completions</code>, <code>fzf-tab</code>, <code>fast-syntax-highlighting</code>, <code>zsh-autosuggestions</code></td></tr>
+        <tr><td><code>home/dot_config/starship.toml</code></td><td>Prompt with Vi mode indicator &amp; SSH hostname</td></tr>
+        <tr><td><code>home/dot_config/atuin/config.toml</code></td><td>History search (<code>keymap_mode = "auto"</code>, <code>style = "compact"</code>)</td></tr>
+        <tr><td><code>home/dot_config/herdr/config.toml</code></td><td><code>theme = "catppuccin"</code>, <code>prefix = "ctrl+j"</code>, split bindings</td></tr>
+        <tr><td><code>home/dot_config/nvim/init.lua</code></td><td>Neovim 0.11+ config (<code>lazy.nvim</code>, Catppuccin Mocha, Mason, Telescope, DAP)</td></tr>
+        <tr><td><code>home/dot_config/gh/config.yml</code></td><td>GitHub CLI config (<code>editor: nvim</code>, <code>co: pr checkout</code>)</td></tr>
+        <tr><td><code>home/dot_config/ghostty/config</code></td><td><code>FiraCode Nerd Font</code> size 16, <code>ssh-env,ssh-terminfo</code> (GUI only)</td></tr>
+        <tr><td><code>home/dot_pi/agent/settings.json</code></td><td>Pi coding agent default provider/model settings</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const LAYERS = {
+  chezmoi: {
+    title: "Layer 1: Chezmoi (Provisioning & Cross-OS Templating)",
+    items: [
+      "<code>home/.chezmoi.toml.tmpl</code> detects <code>osid</code> (<code>darwin</code>, <code>linux-debian</code>, <code>linux-fedora</code>) and <code>headless</code> (auto on macOS or Linux with <code>DISPLAY</code>/<code>WAYLAND_DISPLAY</code>).",
+      "<code>packages.yaml</code> keeps one OS-agnostic package list by feature; <code>run_onchange_before_10-install-packages.sh.tmpl</code> installs native packages only when hashes change.",
+      "<code>dot_zshrc.tmpl</code> renders Apple Silicon Homebrew paths at apply time so shell startup never forks <code>uname</code> or <code>brew shellenv</code>."
+    ]
+  },
+  ghostty: {
+    title: "Layer 2: Ghostty (GPU-Accelerated Terminal Host)",
+    items: [
+      "Zero UI clutter: Herdr handles splits, tabs, and workspaces, leaving Ghostty as a pure Metal/GTK4 canvas.",
+      "Configures <code>FiraCode Nerd Font</code> at size 16 and <code>shell-integration-features = ssh-env,ssh-terminfo</code>.",
+      "Supports Kitty graphics protocol, synchronized output (DEC 2026), and OSC 133 semantic prompt boundaries natively.",
+      "Skipped automatically on headless Linux servers via <code>.chezmoiignore</code>."
+    ]
+  },
+  herdr: {
+    title: "Layer 3: Herdr TUI (Agent-Native Multiplexer)",
+    items: [
+      "Replaces <code>tmux</code> so PTY escapes and Kitty graphics pass through cleanly without corruption or config hacks.",
+      "Background daemon persists sessions across window closes, laptop sleep, and SSH disconnects.",
+      "Left sidebar flags AI coding agents as <code>working</code>, <code>blocked</code>, <code>done</code>, or <code>idle</code>.",
+      "Configured with <code>prefix = \"ctrl+j\"</code>, <code>catppuccin</code> theme, and <code>prefix+|</code> / <code>prefix+minus</code> splits."
+    ]
+  },
+  zsh: {
+    title: "Layer 4: Zsh + Sheldon + Starship + Atuin + Zoxide + direnv",
+    items: [
+      "<code>bindkey -v</code> + <code>KEYTIMEOUT=1</code> + block/beam cursor switching + <code>Ctrl-e</code> edit in Neovim.",
+      "24-hour cached <code>compinit</code> + <code>fzf-tab</code> (powered by <code>fd</code>/<code>rg</code>) + <code>fast-syntax-highlighting</code> + <code>zsh-autosuggestions</code>.",
+      "<code>Starship</code> shows git status, SSH host, and Vi mode (<code>❮</code> vs <code>❯</code>); <code>Atuin</code> powers <code>Ctrl-r</code> history.",
+      "Includes ported <code>notes</code>/<code>addnote</code>/<code>viewnotes</code>, <code>pn</code>, <code>refreb</code>, <code>clear-swp</code>, <code>true-color-test</code>, plus <code>~/.inputrc</code> for global Readline Vi mode."
+    ]
+  },
+  nvim: {
+    title: "Layer 5: Neovim 0.11+ (Editor, LSP & Debugger)",
+    items: [
+      "<code>lazy.nvim</code> plugin manager with Catppuccin Mocha, NvimTree, Lualine, Bufferline, Telescope + fzf-native.",
+      "Mason + native <code>vim.lsp.config</code> for Go, Python, TypeScript/JS, Lua, Rust, JSON, YAML.",
+      "<code>nvim-cmp</code> + <code>LuaSnip</code> + Autopairs + Comment + Surround + Gitsigns + Indent-blankline + Which-key.",
+      "<code>nvim-dap</code> + <code>dap-ui</code> configured for Go and Python debugging; <code>vim-tmux-navigator</code> removed."
+    ]
+  },
+  agents: {
+    title: "Layer 6: GitHub CLI (gh) & Pi Coding Agent",
+    items: [
+      "<code>gh</code> configured with <code>editor: nvim</code> and <code>co: pr checkout</code> alias.",
+      "<code>pi</code> preconfigured at <code>~/.pi/agent/settings.json</code> with <code>anthropic/claude-3-7-sonnet</code> default and <code>Ctrl+L</code>/<code>/model</code> switching.",
+      "Alias <code>c</code> launches <code>claude</code> with <code>EDITOR='nvim --clean'</code>."
+    ]
+  }
+};
+
+function renderLayer(key) {
+  const data = LAYERS[key];
+  const el = document.getElementById("layerDetail");
+  el.innerHTML = `<h3>${data.title}</h3><ul>${data.items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+}
+document.querySelectorAll(".layer-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".layer-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderLayer(btn.dataset.layer);
+  });
+});
+renderLayer("chezmoi");
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Copy buttons
+document.querySelectorAll("[data-copy]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const code = btn.parentElement.querySelector("code").innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      const old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  });
+});
+
+// Searchable Reference
+const REFS = [
+  ["Herdr", "Ctrl-j", "Prefix key (custom override of default Ctrl-b)"],
+  ["Herdr", "Ctrl-j |  or  Ctrl-j v", "Split pane vertically (side by side)"],
+  ["Herdr", "Ctrl-j -", "Split pane horizontally (stacked)"],
+  ["Herdr", "Ctrl-j h/j/k/l", "Focus pane left / down / up / right"],
+  ["Herdr", "Ctrl-j Shift-H/J/K/L", "Swap focused pane left / down / up / right"],
+  ["Herdr", "Ctrl-j z", "Zoom / unzoom focused pane"],
+  ["Herdr", "Ctrl-j r", "Enter pane resize mode"],
+  ["Herdr", "Ctrl-j c", "Create new tab in active workspace"],
+  ["Herdr", "Ctrl-j 1..9", "Switch to tab 1–9"],
+  ["Herdr", "Ctrl-j w", "Open workspace picker"],
+  ["Herdr", "Ctrl-j Shift-N", "Create new workspace"],
+  ["Herdr", "Ctrl-j [", "Enter Vi scrollback copy mode"],
+  ["Herdr", "Ctrl-j e", "Open focused pane scrollback in $EDITOR (nvim)"],
+  ["Herdr", "Ctrl-j q", "Detach client (leave sessions/agents running)"],
+  ["Herdr", "Ctrl-j ?", "Show all active Herdr keybindings"],
+
+  ["Zsh", "Ctrl-r", "Open Atuin history search (Vi-mode aware)"],
+  ["Zsh", "Ctrl-f", "Accept zsh-autosuggestions inline suggestion"],
+  ["Zsh", "Ctrl-e", "Edit current command line in nvim (insert & normal mode)"],
+  ["Zsh", "Tab", "fzf-tab fuzzy completion menu (navigate with h/j/k/l)"],
+  ["Zsh", "cd <query>", "Zoxide smart directory jump"],
+  ["Zsh", "h / v / g / k", "Aliases: herdr / nvim / git / kubectl"],
+  ["Zsh", "c", "Run claude with EDITOR='nvim --clean'"],
+  ["Zsh", "an / n / vn", "addnote / notes (append & edit) / viewnotes"],
+  ["Zsh", "pn <app> [ns]", "Get Kubernetes pod name by app.kubernetes.io/name label"],
+  ["Zsh", "refreb", "Switch to main/master, pull, switch back, interactive rebase"],
+  ["Zsh", "clear-swp", "Remove Neovim swap files"],
+  ["Zsh", "true-color-test", "Print 24-bit RGB rainbow gradient test"],
+
+  ["Neovim", "Space", "Leader key (wait 300ms for which-key popup)"],
+  ["Neovim", "Ctrl-h/j/k/l", "Move between Neovim window splits"],
+  ["Neovim", "Ctrl-Arrows", "Resize Neovim window splits"],
+  ["Neovim", "Shift-h / Shift-l", "Previous / Next buffer"],
+  ["Neovim", "Space b d", "Delete current buffer"],
+  ["Neovim", "Space e / Space o", "Toggle / Focus NvimTree file explorer"],
+  ["Neovim", "Space f f", "Telescope: Find files"],
+  ["Neovim", "Space f g", "Telescope: Live grep (ripgrep)"],
+  ["Neovim", "Space f b / Space f r", "Telescope: Open buffers / Recent files"],
+  ["Neovim", "Space f d / Space f s", "Telescope: Diagnostics / LSP document symbols"],
+  ["Neovim", "gd / gD / gi / gr", "LSP: Definition / Declaration / Implementation / References"],
+  ["Neovim", "K / Ctrl-s", "LSP: Hover docs / Signature help"],
+  ["Neovim", "Space r n / Space c a / Space l f", "LSP: Rename / Code action / Format buffer"],
+  ["Neovim", "[d / ]d / Space l d", "Previous / Next diagnostic / Line diagnostic float"],
+  ["Neovim", "]c / [c", "Next / Previous git hunk"],
+  ["Neovim", "Space g s / g r / g p / g b", "Git: Stage / Reset / Preview hunk / Blame line"],
+  ["Neovim", "Space d b / d c / d i / d o / d u", "DAP: Breakpoint / Continue / Step into / Step over / Toggle UI"],
+
+  ["Chezmoi", "chezmoi diff", "Preview pending file & script changes"],
+  ["Chezmoi", "chezmoi apply", "Render templates, deploy dotfiles, run changed scripts"],
+  ["Chezmoi", "chezmoi edit <target>", "Edit source template for a target file"],
+  ["Chezmoi", "chezmoi re-add <target>", "Sync manual edits in ~ back into repo"],
+  ["Chezmoi", "./bootstrap.sh", "Install chezmoi if missing + chezmoi init --source . --apply"]
+];
+
+let currentScope = "all";
+function renderTable() {
+  const q = document.getElementById("refSearch").value.trim().toLowerCase();
+  const tbody = document.querySelector("#refTable tbody");
+  const rows = REFS.filter(([tool, key, desc]) => {
+    if (currentScope !== "all" && tool !== currentScope) return false;
+    if (!q) return true;
+    return tool.toLowerCase().includes(q) || key.toLowerCase().includes(q) || desc.toLowerCase().includes(q);
+  });
+  tbody.innerHTML = rows.map(([tool, key, desc]) => `
+    <tr>
+      <td><span class="badge">${tool}</span></td>
+      <td><kbd>${key}</kbd></td>
+      <td>${desc}</td>
+    </tr>
+  `).join("");
+}
+document.getElementById("refSearch").addEventListener("input", renderTable);
+document.querySelectorAll(".filter-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentScope = chip.dataset.scope;
+    renderTable();
+  });
+});
+renderTable();
+</script>
+</body>
+</html>

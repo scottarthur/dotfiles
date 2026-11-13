@@ -1,0 +1,5 @@
+# Minimal non-interactive Zsh environment
+# Note: PATH and Homebrew setup live in .zshrc so macOS /etc/zprofile path_helper
+# does not reorder PATH after .zshenv.
+export EDITOR="nvim"
+export VISUAL="nvim"

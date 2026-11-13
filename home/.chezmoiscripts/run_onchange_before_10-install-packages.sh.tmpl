@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# packages.yaml sha256: {{ include ".chezmoidata/packages.yaml" | sha256sum }}
+
+{{- $osMap := get .package_map .osid | default dict }}
+
+run_root() {
+    if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
+        "$@"
+    elif command -v sudo &>/dev/null; then
+        sudo "$@"
+    else
+        echo "Error: Root or sudo privileges required to run: $*" >&2
+        exit 1
+    fi
+}
+
+{{- if eq .osid "darwin" }}
+if ! command -v brew &>/dev/null; then
+    eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
+fi
+
+if ! command -v brew &>/dev/null; then
+    echo "Installing Homebrew..."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
+fi
+
+BREW_FORMULAE=(
+{{-   range $feature, $pkgs := .packages.common }}
+{{-     range $pkg := $pkgs }}
+{{-       $entry := get $osMap $pkg | default dict }}
+{{-       if hasKey $entry "formula" }}
+    {{ $entry.formula | quote }}
+{{-       else if and (not (hasKey $entry "cask")) (not (hasKey $entry "custom")) (not (hasKey $entry "skip")) }}
+    {{ $pkg | quote }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+{{-   if not .headless }}
+{{-     range $feature, $pkgs := .packages.gui }}
+{{-       range $pkg := $pkgs }}
+{{-         $entry := get $osMap $pkg | default dict }}
+{{-         if hasKey $entry "formula" }}
+    {{ $entry.formula | quote }}
+{{-         else if and (not (hasKey $entry "cask")) (not (hasKey $entry "custom")) (not (hasKey $entry "skip")) }}
+    {{ $pkg | quote }}
+{{-         end }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+)
+
+BREW_CASKS=(
+{{-   range $feature, $pkgs := .packages.common }}
+{{-     range $pkg := $pkgs }}
+{{-       $entry := get $osMap $pkg | default dict }}
+{{-       if hasKey $entry "cask" }}
+    {{ $entry.cask | quote }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+{{-   if not .headless }}
+{{-     range $feature, $pkgs := .packages.gui }}
+{{-       range $pkg := $pkgs }}
+{{-         $entry := get $osMap $pkg | default dict }}
+{{-         if hasKey $entry "cask" }}
+    {{ $entry.cask | quote }}
+{{-         end }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+)
+
+missing_formulae=()
+for f in "${BREW_FORMULAE[@]}"; do
+    if ! brew list --formula "$f" &>/dev/null; then
+        missing_formulae+=("$f")
+    fi
+done
+if [[ ${#missing_formulae[@]} -gt 0 ]]; then
+    echo "Installing Homebrew formulae: ${missing_formulae[*]}..."
+    brew install "${missing_formulae[@]}"
+fi
+
+for c in "${BREW_CASKS[@]}"; do
+    if brew list --cask "$c" &>/dev/null; then
+        continue
+    fi
+    if [[ "$c" == "ghostty" ]] && [[ -d "/Applications/Ghostty.app" ]]; then
+        echo "Ghostty.app already exists in /Applications; skipping Homebrew cask install"
+        continue
+    fi
+    echo "Installing Homebrew cask: $c..."
+    brew install --cask "$c"
+done
+
+{{- else if eq .osid "linux-debian" }}
+APT_PKGS=(
+{{-   range $feature, $pkgs := .packages.common }}
+{{-     range $pkg := $pkgs }}
+{{-       $entry := get $osMap $pkg | default dict }}
+{{-       if hasKey $entry "apt" }}
+{{-         range $p := $entry.apt }}
+    {{ $p | quote }}
+{{-         end }}
+{{-       else if and (not (hasKey $entry "apt_if_available")) (not (hasKey $entry "custom")) (not (hasKey $entry "skip")) }}
+    {{ $pkg | quote }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+)
+
+APT_OPT_PKGS=(
+{{-   range $feature, $pkgs := .packages.common }}
+{{-     range $pkg := $pkgs }}
+{{-       $entry := get $osMap $pkg | default dict }}
+{{-       if hasKey $entry "apt_if_available" }}
+    {{ $entry.apt_if_available | quote }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+)
+
+for opt in "${APT_OPT_PKGS[@]}"; do
+    if apt-cache show "$opt" &>/dev/null; then
+        APT_PKGS+=("$opt")
+    fi
+done
+
+missing_apt=()
+for p in "${APT_PKGS[@]}"; do
+    if ! dpkg -s "$p" &>/dev/null; then
+        missing_apt+=("$p")
+    fi
+done
+
+if [[ ${#missing_apt[@]} -gt 0 ]]; then
+    echo "Installing apt packages: ${missing_apt[*]}..."
+    run_root apt-get update
+    run_root apt-get install -y "${missing_apt[@]}"
+fi
+
+{{- else if eq .osid "linux-fedora" }}
+DNF_PKGS=(
+{{-   range $feature, $pkgs := .packages.common }}
+{{-     range $pkg := $pkgs }}
+{{-       $entry := get $osMap $pkg | default dict }}
+{{-       if hasKey $entry "dnf" }}
+{{-         range $p := $entry.dnf }}
+    {{ $p | quote }}
+{{-         end }}
+{{-       else if and (not (hasKey $entry "custom")) (not (hasKey $entry "skip")) }}
+    {{ $pkg | quote }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+)
+
+missing_dnf=()
+for p in "${DNF_PKGS[@]}"; do
+    if ! rpm -q "$p" &>/dev/null; then
+        missing_dnf+=("$p")
+    fi
+done
+
+if [[ ${#missing_dnf[@]} -gt 0 ]]; then
+    echo "Installing dnf packages: ${missing_dnf[*]}..."
+    run_root dnf install -y "${missing_dnf[@]}"
+fi
+
+{{- else }}
+echo "Warning: No native package manager integration configured for osid={{ .osid }}"
+{{- end }}

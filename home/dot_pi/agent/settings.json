@@ -1,0 +1,14 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-3-7-sonnet",
+  "defaultThinkingLevel": "medium",
+  "enabledModels": [
+    "anthropic/claude-3-7-sonnet",
+    "openai/gpt-4o",
+    "google/gemini-2.5-pro"
+  ],
+  "steeringMode": "immediate",
+  "followUpMode": "queue",
+  "theme": "dark"
+}
