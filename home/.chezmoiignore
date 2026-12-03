@@ -1,3 +1,6 @@
 {{- if .headless }}
 .config/ghostty/**
 {{- end }}
+{{- if eq .osid "darwin" }}
+.config/environment.d/**
+{{- end }}

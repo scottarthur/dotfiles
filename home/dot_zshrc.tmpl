@@ -144,7 +144,7 @@ zstyle ':completion:*' menu no
 # 7. Binary Integrations (Mise, Zoxide, Starship, Atuin, Direnv)
 # -----------------------------------------------------------------------------
 if command -v mise &>/dev/null; then
-    eval "$(mise activate zsh)"
+    eval "$(mise activate zsh --shims)"
 fi
 
 if command -v zoxide &>/dev/null; then

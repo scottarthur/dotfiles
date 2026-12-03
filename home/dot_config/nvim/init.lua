@@ -1,6 +1,30 @@
 -- =============================================================================
--- Neovim Configuration
+-- Neovim Configuration (Neovim 0.12+ Native-First)
 -- =============================================================================
+
+-- Ensure mise shims are first on PATH in all launch contexts (GUI, tmux, non-login
+-- shells, and when switching directories with per-project mise.toml files)
+local mise_data = vim.env.MISE_DATA_DIR
+    or ((vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")) .. "/mise")
+local mise_shims = mise_data .. "/shims"
+if vim.uv.fs_stat(mise_shims) then
+    vim.env.PATH = mise_shims .. ":" .. (vim.env.PATH or "")
+end
+
+-- Disable unused legacy remote-plugin providers (all plugins here are Lua)
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
+vim.g.loaded_node_provider = 0
+vim.g.loaded_python3_provider = 0
+
+-- Leader keys
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
+
+-- Built-in netrw file explorer settings
+vim.g.netrw_banner = 0
+vim.g.netrw_liststyle = 3
+vim.g.netrw_winsize = 25
 
 -- -----------------------------------------------------------------------------
 -- Options
@@ -15,33 +39,33 @@ opt.relativenumber = true
 opt.tabstop = 4
 opt.shiftwidth = 4
 opt.expandtab = true
-opt.autoindent = true
 opt.smartindent = true
 
 -- Line wrapping
 opt.wrap = false
 
--- Search
+-- Search & grep
 opt.ignorecase = true
 opt.smartcase = true
-opt.hlsearch = true
-opt.incsearch = true
+if vim.fn.executable("rg") == 1 then
+    opt.grepprg = "rg --vimgrep --smart-case"
+    opt.grepformat = "%f:%l:%c:%m"
+end
 
--- Appearance
-opt.termguicolors = true
-opt.background = "dark"
+-- Appearance & native indent guides
 opt.signcolumn = "yes"
 opt.cursorline = true
 opt.scrolloff = 8
 opt.sidescrolloff = 8
+opt.winborder = "rounded"
+opt.pumborder = "rounded"
+opt.list = true
+opt.listchars = { tab = "│ ", leadmultispace = "│   ", trail = "·", nbsp = "␣" }
 
--- Behavior
-opt.hidden = true
-opt.errorbells = false
+-- Files & undo
 opt.swapfile = false
 opt.backup = false
 opt.undofile = true
-opt.undodir = vim.fn.stdpath("data") .. "/undodir"
 
 -- Splits
 opt.splitright = true
@@ -50,23 +74,27 @@ opt.splitbelow = true
 -- Clipboard (use system clipboard)
 opt.clipboard = "unnamedplus"
 
--- Update time (faster completion)
-opt.updatetime = 50
+-- Timing
+opt.updatetime = 250
 opt.timeoutlen = 300
 
--- Completion
-opt.completeopt = "menu,menuone,noselect"
+-- Native autocompletion & fuzzy cmdline completion (Neovim 0.12+)
+opt.autocomplete = true
+opt.completeopt = "menu,menuone,noselect,fuzzy,popup"
+opt.wildoptions = "pum,fuzzy"
 
--- Mouse
-opt.mouse = "a"
+-- Built-in Catppuccin Mocha colorscheme (shipped in Neovim 0.12+)
+opt.background = "dark"
+vim.cmd.colorscheme("catppuccin")
 
 -- -----------------------------------------------------------------------------
 -- Key Mappings
 -- -----------------------------------------------------------------------------
-vim.g.mapleader = " "
-vim.g.maplocalleader = " "
-
 local keymap = vim.keymap.set
+
+-- File explorer (built-in netrw)
+keymap("n", "<leader>e", "<cmd>Lexplore<cr>", { desc = "Toggle sidebar file explorer" })
+keymap("n", "<leader>E", "<cmd>Explore<cr>", { desc = "Open file explorer" })
 
 -- Window navigation
 keymap("n", "<C-h>", "<C-w>h", { desc = "Move to left window" })
@@ -75,18 +103,18 @@ keymap("n", "<C-k>", "<C-w>k", { desc = "Move to upper window" })
 keymap("n", "<C-l>", "<C-w>l", { desc = "Move to right window" })
 
 -- Resize windows with arrows
-keymap("n", "<C-Up>", ":resize +2<CR>", { silent = true })
-keymap("n", "<C-Down>", ":resize -2<CR>", { silent = true })
-keymap("n", "<C-Left>", ":vertical resize -2<CR>", { silent = true })
-keymap("n", "<C-Right>", ":vertical resize +2<CR>", { silent = true })
+keymap("n", "<C-Up>", "<cmd>resize +2<cr>", { desc = "Increase window height" })
+keymap("n", "<C-Down>", "<cmd>resize -2<cr>", { desc = "Decrease window height" })
+keymap("n", "<C-Left>", "<cmd>vertical resize -2<cr>", { desc = "Decrease window width" })
+keymap("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase window width" })
 
 -- Buffer navigation
-keymap("n", "<S-l>", ":bnext<CR>", { silent = true, desc = "Next buffer" })
-keymap("n", "<S-h>", ":bprevious<CR>", { silent = true, desc = "Previous buffer" })
-keymap("n", "<leader>bd", ":bdelete<CR>", { silent = true, desc = "Delete buffer" })
+keymap("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
+keymap("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
+keymap("n", "<leader>bd", "<cmd>bdelete<cr>", { desc = "Delete buffer" })
 
 -- Clear search highlight
-keymap("n", "<leader>h", ":nohlsearch<CR>", { silent = true, desc = "Clear search" })
+keymap("n", "<leader>h", "<cmd>nohlsearch<cr>", { desc = "Clear search" })
 
 -- Better indenting (stay in visual mode)
 keymap("v", "<", "<gv", { desc = "Indent left" })
@@ -102,491 +130,253 @@ keymap("n", "<C-u>", "<C-u>zz")
 keymap("n", "n", "nzzzv")
 keymap("n", "N", "Nzzzv")
 
--- Quick save
-keymap("n", "<leader>w", ":w<CR>", { silent = true, desc = "Save file" })
+-- Quick save & quit
+keymap("n", "<leader>w", "<cmd>w<cr>", { desc = "Save file" })
+keymap("n", "<leader>q", "<cmd>q<cr>", { desc = "Quit" })
 
--- Quick quit
-keymap("n", "<leader>q", ":q<CR>", { silent = true, desc = "Quit" })
+-- Native completion popup & vim.snippet navigation
+keymap("i", "<C-j>", function() return vim.fn.pumvisible() == 1 and "<C-n>" or "<C-j>" end, { expr = true })
+keymap("i", "<C-k>", function() return vim.fn.pumvisible() == 1 and "<C-p>" or "<C-k>" end, { expr = true })
+keymap("i", "<CR>", function()
+    if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ "selected" }).selected ~= -1 then
+        return "<C-y>"
+    end
+    return "<CR>"
+end, { expr = true })
+keymap({ "i", "s" }, "<Tab>", function()
+    if vim.fn.pumvisible() == 1 then
+        return "<C-n>"
+    elseif vim.snippet.active({ direction = 1 }) then
+        return "<cmd>lua vim.snippet.jump(1)<cr>"
+    end
+    return "<Tab>"
+end, { expr = true })
+keymap({ "i", "s" }, "<S-Tab>", function()
+    if vim.fn.pumvisible() == 1 then
+        return "<C-p>"
+    elseif vim.snippet.active({ direction = -1 }) then
+        return "<cmd>lua vim.snippet.jump(-1)<cr>"
+    end
+    return "<S-Tab>"
+end, { expr = true })
 
 -- -----------------------------------------------------------------------------
--- Bootstrap lazy.nvim
+-- Diagnostics
 -- -----------------------------------------------------------------------------
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-    vim.fn.system({
-        "git",
-        "clone",
-        "--filter=blob:none",
-        "https://github.com/folke/lazy.nvim.git",
-        "--branch=stable",
-        lazypath,
-    })
-end
-vim.opt.rtp:prepend(lazypath)
+vim.diagnostic.config({
+    severity_sort = true,
+    virtual_text = true,
+})
 
 -- -----------------------------------------------------------------------------
--- Plugins
+-- Built-in Plugin Manager (vim.pack — Neovim 0.12+)
 -- -----------------------------------------------------------------------------
-require("lazy").setup({
-    -- Colorscheme
-    {
-        "catppuccin/nvim",
-        name = "catppuccin",
-        priority = 1000,
-        config = function()
-            require("catppuccin").setup({
-                flavour = "mocha",
-                integrations = {
-                    cmp = true,
-                    gitsigns = true,
-                    nvimtree = true,
-                    treesitter = true,
-                    telescope = true,
-                    mason = true,
-                    which_key = true,
-                },
-            })
-            vim.cmd.colorscheme("catppuccin")
-        end,
-    },
-
-    -- File tree
-    {
-        "nvim-tree/nvim-tree.lua",
-        dependencies = { "nvim-tree/nvim-web-devicons" },
-        config = function()
-            require("nvim-tree").setup({
-                view = { width = 35 },
-                renderer = { group_empty = true },
-                filters = { dotfiles = false },
-            })
-            vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { silent = true, desc = "Toggle file tree" })
-            vim.keymap.set("n", "<leader>o", ":NvimTreeFocus<CR>", { silent = true, desc = "Focus file tree" })
-        end,
-    },
-
-    -- Statusline
-    {
-        "nvim-lualine/lualine.nvim",
-        dependencies = { "nvim-tree/nvim-web-devicons" },
-        config = function()
-            require("lualine").setup({
-                options = {
-                    theme = "catppuccin",
-                    component_separators = "|",
-                    section_separators = "",
-                },
-                sections = {
-                    lualine_c = { { "filename", path = 1 } },
-                },
-            })
-        end,
-    },
-
-    -- Bufferline (tabs for buffers)
-    {
-        "akinsho/bufferline.nvim",
-        version = "*",
-        dependencies = { "nvim-tree/nvim-web-devicons" },
-        config = function()
-            require("bufferline").setup({
-                options = {
-                    diagnostics = "nvim_lsp",
-                    offsets = {
-                        { filetype = "NvimTree", text = "File Explorer", highlight = "Directory" },
-                    },
-                },
-            })
-        end,
-    },
-
-    -- Telescope (fuzzy finder)
-    {
-        "nvim-telescope/telescope.nvim",
-        branch = "0.1.x",
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-            { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
-        },
-        config = function()
-            local telescope = require("telescope")
-            local actions = require("telescope.actions")
-
-            telescope.setup({
-                defaults = {
-                    mappings = {
-                        i = {
-                            ["<C-j>"] = actions.move_selection_next,
-                            ["<C-k>"] = actions.move_selection_previous,
-                            ["<C-q>"] = actions.send_selected_to_qflist + actions.open_qflist,
-                        },
-                    },
-                    file_ignore_patterns = { "node_modules", ".git/", "vendor/" },
-                },
-            })
-
-            telescope.load_extension("fzf")
-
-            local keymap = vim.keymap.set
-            keymap("n", "<leader>ff", "<cmd>Telescope find_files<cr>", { desc = "Find files" })
-            keymap("n", "<leader>fg", "<cmd>Telescope live_grep<cr>", { desc = "Live grep" })
-            keymap("n", "<leader>fb", "<cmd>Telescope buffers<cr>", { desc = "Find buffers" })
-            keymap("n", "<leader>fh", "<cmd>Telescope help_tags<cr>", { desc = "Help tags" })
-            keymap("n", "<leader>fr", "<cmd>Telescope oldfiles<cr>", { desc = "Recent files" })
-            keymap("n", "<leader>fc", "<cmd>Telescope grep_string<cr>", { desc = "Find word under cursor" })
-            keymap("n", "<leader>fd", "<cmd>Telescope diagnostics<cr>", { desc = "Diagnostics" })
-            keymap("n", "<leader>fs", "<cmd>Telescope lsp_document_symbols<cr>", { desc = "Document symbols" })
-        end,
-    },
-
-    -- Treesitter (syntax highlighting)
-    {
-        "nvim-treesitter/nvim-treesitter",
-        build = ":TSUpdate",
-        config = function()
-            -- Install parsers
-            local parsers = {
-                "bash", "c", "css", "dockerfile", "go", "gomod", "gosum",
-                "html", "javascript", "json", "lua", "markdown", "markdown_inline",
-                "python", "rust", "toml", "tsx", "typescript", "vim", "vimdoc", "yaml",
-            }
-
-            -- Ensure parsers are installed
-            vim.api.nvim_create_autocmd("VimEnter", {
-                callback = function()
-                    for _, parser in ipairs(parsers) do
-                        pcall(function()
-                            if not pcall(vim.treesitter.language.inspect, parser) then
-                                vim.cmd("TSInstall " .. parser)
-                            end
-                        end)
-                    end
-                end,
-            })
-
-            -- Enable treesitter highlighting (built into neovim)
-            vim.api.nvim_create_autocmd("FileType", {
-                callback = function(args)
-                    pcall(vim.treesitter.start, args.buf)
-                end,
-            })
-        end,
-    },
-
-    -- Mason (LSP installer)
-    {
-        "williamboman/mason.nvim",
-        config = function()
-            require("mason").setup({
-                ui = { border = "rounded" },
-            })
-        end,
-    },
-
-    -- Mason-lspconfig (bridges mason and lspconfig)
-    {
-        "williamboman/mason-lspconfig.nvim",
-        dependencies = { "williamboman/mason.nvim" },
-        config = function()
-            require("mason-lspconfig").setup({
-                ensure_installed = {
-                    "gopls",
-                    "pyright",
-                    "ts_ls",
-                    "lua_ls",
-                    "rust_analyzer",
-                    "jsonls",
-                    "yamlls",
-                },
-                automatic_installation = true,
-            })
-        end,
-    },
-
-    -- LSP progress indicator
-    { "j-hui/fidget.nvim", opts = {} },
-
-    -- LSP configuration (using new vim.lsp.config API for Neovim 0.11+)
-    {
-        "neovim/nvim-lspconfig",
-        dependencies = {
-            "williamboman/mason.nvim",
-            "williamboman/mason-lspconfig.nvim",
-            "hrsh7th/cmp-nvim-lsp",
-        },
-        config = function()
-            local capabilities = require("cmp_nvim_lsp").default_capabilities()
-
-            -- LSP keymaps (set when LSP attaches)
-            vim.api.nvim_create_autocmd("LspAttach", {
-                group = vim.api.nvim_create_augroup("UserLspConfig", {}),
-                callback = function(ev)
-                    local opts = { buffer = ev.buf, silent = true }
-                    local keymap = vim.keymap.set
-
-                    keymap("n", "gD", vim.lsp.buf.declaration, vim.tbl_extend("force", opts, { desc = "Go to declaration" }))
-                    keymap("n", "gd", vim.lsp.buf.definition, vim.tbl_extend("force", opts, { desc = "Go to definition" }))
-                    keymap("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "Hover documentation" }))
-                    keymap("n", "gi", vim.lsp.buf.implementation, vim.tbl_extend("force", opts, { desc = "Go to implementation" }))
-                    keymap("n", "<C-s>", vim.lsp.buf.signature_help, vim.tbl_extend("force", opts, { desc = "Signature help" }))
-                    keymap("n", "<leader>D", vim.lsp.buf.type_definition, vim.tbl_extend("force", opts, { desc = "Type definition" }))
-                    keymap("n", "<leader>rn", vim.lsp.buf.rename, vim.tbl_extend("force", opts, { desc = "Rename" }))
-                    keymap({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", opts, { desc = "Code action" }))
-                    keymap("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", opts, { desc = "Go to references" }))
-                    keymap("n", "<leader>lf", function() vim.lsp.buf.format({ async = true }) end, vim.tbl_extend("force", opts, { desc = "Format" }))
-                    keymap("n", "[d", vim.diagnostic.goto_prev, vim.tbl_extend("force", opts, { desc = "Previous diagnostic" }))
-                    keymap("n", "]d", vim.diagnostic.goto_next, vim.tbl_extend("force", opts, { desc = "Next diagnostic" }))
-                    keymap("n", "<leader>ld", vim.diagnostic.open_float, vim.tbl_extend("force", opts, { desc = "Line diagnostics" }))
-                end,
-            })
-
-            -- Configure LSP servers using vim.lsp.config (Neovim 0.11+)
-            local servers = { "gopls", "pyright", "ts_ls", "rust_analyzer", "jsonls", "yamlls" }
-            for _, server in ipairs(servers) do
-                vim.lsp.config(server, {
-                    capabilities = capabilities,
-                })
+vim.api.nvim_create_autocmd("PackChanged", {
+    group = vim.api.nvim_create_augroup("UserPackHooks", { clear = true }),
+    callback = function(ev)
+        local name, kind = ev.data.spec.name, ev.data.kind
+        if name == "telescope-fzf-native.nvim" and (kind == "install" or kind == "update") then
+            vim.system({ "make" }, { cwd = ev.data.path }):wait()
+        elseif name == "nvim-treesitter" and kind == "update" then
+            if not ev.data.active then
+                vim.cmd.packadd("nvim-treesitter")
             end
+            vim.cmd("TSUpdate")
+        end
+    end,
+})
 
-            -- Lua LS with special config for neovim
-            vim.lsp.config("lua_ls", {
-                capabilities = capabilities,
-                settings = {
-                    Lua = {
-                        runtime = { version = "LuaJIT" },
-                        diagnostics = { globals = { "vim" } },
-                        workspace = {
-                            library = vim.api.nvim_get_runtime_file("", true),
-                            checkThirdParty = false,
-                        },
-                        telemetry = { enable = false },
-                    },
-                },
-            })
+local gh = function(repo)
+    return "https://github.com/" .. repo
+end
 
-            -- Enable all configured servers
-            vim.lsp.enable({ "gopls", "pyright", "ts_ls", "lua_ls", "rust_analyzer", "jsonls", "yamlls" })
-        end,
-    },
+vim.pack.add({
+    -- Fuzzy finder
+    gh("nvim-lua/plenary.nvim"),
+    gh("nvim-telescope/telescope-fzf-native.nvim"),
+    { src = gh("nvim-telescope/telescope.nvim"), version = vim.version.range("*") },
 
-    -- Autocompletion
-    {
-        "hrsh7th/nvim-cmp",
-        dependencies = {
-            "hrsh7th/cmp-nvim-lsp",
-            "hrsh7th/cmp-buffer",
-            "hrsh7th/cmp-path",
-            "hrsh7th/cmp-cmdline",
-            "L3MON4D3/LuaSnip",
-            "saadparwaiz1/cmp_luasnip",
-            "rafamadriz/friendly-snippets",
-        },
-        config = function()
-            local cmp = require("cmp")
-            local luasnip = require("luasnip")
+    -- Treesitter parser & query installer (highlighting/folding/selection are native)
+    gh("nvim-treesitter/nvim-treesitter"),
 
-            require("luasnip.loaders.from_vscode").lazy_load()
+    -- LSP server definitions (binaries managed by mise)
+    gh("neovim/nvim-lspconfig"),
 
-            cmp.setup({
-                snippet = {
-                    expand = function(args)
-                        luasnip.lsp_expand(args.body)
-                    end,
-                },
-                mapping = cmp.mapping.preset.insert({
-                    ["<C-k>"] = cmp.mapping.select_prev_item(),
-                    ["<C-j>"] = cmp.mapping.select_next_item(),
-                    ["<C-b>"] = cmp.mapping.scroll_docs(-4),
-                    ["<C-f>"] = cmp.mapping.scroll_docs(4),
-                    ["<C-Space>"] = cmp.mapping.complete(),
-                    ["<C-e>"] = cmp.mapping.abort(),
-                    ["<CR>"] = cmp.mapping.confirm({ select = false }),
-                    ["<Tab>"] = cmp.mapping(function(fallback)
-                        if cmp.visible() then
-                            cmp.select_next_item()
-                        elseif luasnip.expand_or_jumpable() then
-                            luasnip.expand_or_jump()
-                        else
-                            fallback()
-                        end
-                    end, { "i", "s" }),
-                    ["<S-Tab>"] = cmp.mapping(function(fallback)
-                        if cmp.visible() then
-                            cmp.select_prev_item()
-                        elseif luasnip.jumpable(-1) then
-                            luasnip.jump(-1)
-                        else
-                            fallback()
-                        end
-                    end, { "i", "s" }),
-                }),
-                sources = cmp.config.sources({
-                    { name = "nvim_lsp" },
-                    { name = "luasnip" },
-                    { name = "buffer" },
-                    { name = "path" },
-                }),
-                window = {
-                    completion = cmp.config.window.bordered(),
-                    documentation = cmp.config.window.bordered(),
-                },
-            })
-
-            -- Cmdline completion
-            cmp.setup.cmdline(":", {
-                mapping = cmp.mapping.preset.cmdline(),
-                sources = cmp.config.sources({
-                    { name = "path" },
-                    { name = "cmdline" },
-                }),
-            })
-        end,
-    },
-
-    -- Git signs
-    {
-        "lewis6991/gitsigns.nvim",
-        config = function()
-            require("gitsigns").setup({
-                signs = {
-                    add = { text = "│" },
-                    change = { text = "│" },
-                    delete = { text = "_" },
-                    topdelete = { text = "‾" },
-                    changedelete = { text = "~" },
-                },
-                on_attach = function(bufnr)
-                    local gs = package.loaded.gitsigns
-                    local opts = { buffer = bufnr }
-
-                    vim.keymap.set("n", "]c", function()
-                        if vim.wo.diff then return "]c" end
-                        vim.schedule(function() gs.next_hunk() end)
-                        return "<Ignore>"
-                    end, vim.tbl_extend("force", opts, { expr = true, desc = "Next hunk" }))
-
-                    vim.keymap.set("n", "[c", function()
-                        if vim.wo.diff then return "[c" end
-                        vim.schedule(function() gs.prev_hunk() end)
-                        return "<Ignore>"
-                    end, vim.tbl_extend("force", opts, { expr = true, desc = "Previous hunk" }))
-
-                    vim.keymap.set("n", "<leader>gs", gs.stage_hunk, vim.tbl_extend("force", opts, { desc = "Stage hunk" }))
-                    vim.keymap.set("n", "<leader>gr", gs.reset_hunk, vim.tbl_extend("force", opts, { desc = "Reset hunk" }))
-                    vim.keymap.set("n", "<leader>gp", gs.preview_hunk, vim.tbl_extend("force", opts, { desc = "Preview hunk" }))
-                    vim.keymap.set("n", "<leader>gb", function() gs.blame_line({ full = true }) end, vim.tbl_extend("force", opts, { desc = "Blame line" }))
-                end,
-            })
-        end,
-    },
-
-    -- Autopairs
-    {
-        "windwp/nvim-autopairs",
-        event = "InsertEnter",
-        config = function()
-            require("nvim-autopairs").setup({
-                check_ts = true,
-            })
-            -- Integrate with cmp
-            local cmp_autopairs = require("nvim-autopairs.completion.cmp")
-            require("cmp").event:on("confirm_done", cmp_autopairs.on_confirm_done())
-        end,
-    },
-
-    -- Comment
-    {
-        "numToStr/Comment.nvim",
-        event = { "BufReadPre", "BufNewFile" },
-        config = function()
-            require("Comment").setup()
-        end,
-    },
-
-    -- Surround
-    {
-        "kylechui/nvim-surround",
-        version = "*",
-        event = "VeryLazy",
-        config = function()
-            require("nvim-surround").setup()
-        end,
-    },
-
-    -- Which-key (keybinding help)
-    {
-        "folke/which-key.nvim",
-        event = "VeryLazy",
-        config = function()
-            local wk = require("which-key")
-            wk.setup({
-                delay = 500,
-            })
-            wk.add({
-                { "<leader>f", group = "Find" },
-                { "<leader>g", group = "Git" },
-                { "<leader>l", group = "LSP" },
-                { "<leader>b", group = "Buffer" },
-            })
-        end,
-    },
-
-    -- Indent guides
-    {
-        "lukas-reineke/indent-blankline.nvim",
-        main = "ibl",
-        config = function()
-            require("ibl").setup({
-                indent = { char = "│" },
-                scope = { enabled = true },
-            })
-        end,
-    },
+    -- Git & editing (commenting gc/gcc is native)
+    gh("lewis6991/gitsigns.nvim"),
+    { src = gh("kylechui/nvim-surround"), version = vim.version.range("4.x") },
 
     -- Debugging (DAP)
-    {
-        "mfussenegger/nvim-dap",
-        dependencies = {
-            "rcarriga/nvim-dap-ui",
-            "nvim-neotest/nvim-nio",
-            "leoluz/nvim-dap-go",
-            "mfussenegger/nvim-dap-python",
+    gh("nvim-neotest/nvim-nio"),
+    gh("mfussenegger/nvim-dap"),
+    gh("rcarriga/nvim-dap-ui"),
+    gh("leoluz/nvim-dap-go"),
+    gh("mfussenegger/nvim-dap-python"),
+}, { confirm = false })
+
+-- -----------------------------------------------------------------------------
+-- Plugin Configuration
+-- -----------------------------------------------------------------------------
+
+-- Telescope
+local telescope = require("telescope")
+local actions = require("telescope.actions")
+telescope.setup({
+    defaults = {
+        mappings = {
+            i = {
+                ["<C-j>"] = actions.move_selection_next,
+                ["<C-k>"] = actions.move_selection_previous,
+                ["<C-q>"] = actions.send_selected_to_qflist + actions.open_qflist,
+            },
         },
-        config = function()
-            local dap = require("dap")
-            local dapui = require("dapui")
-
-            dapui.setup()
-
-            -- Auto open/close DAP UI
-            dap.listeners.after.event_initialized["dapui_config"] = function()
-                dapui.open()
-            end
-            dap.listeners.before.event_terminated["dapui_config"] = function()
-                dapui.close()
-            end
-            dap.listeners.before.event_exited["dapui_config"] = function()
-                dapui.close()
-            end
-
-            -- Go debugging
-            require("dap-go").setup()
-
-            -- Python debugging
-            local python_bin = vim.fn.exepath("python3") ~= "" and "python3" or "python"
-            require("dap-python").setup(python_bin)
-
-            -- Keymaps
-            vim.keymap.set("n", "<leader>db", dap.toggle_breakpoint, { desc = "Toggle breakpoint" })
-            vim.keymap.set("n", "<leader>dc", dap.continue, { desc = "Continue" })
-            vim.keymap.set("n", "<leader>di", dap.step_into, { desc = "Step into" })
-            vim.keymap.set("n", "<leader>do", dap.step_over, { desc = "Step over" })
-            vim.keymap.set("n", "<leader>dO", dap.step_out, { desc = "Step out" })
-            vim.keymap.set("n", "<leader>dr", dap.repl.open, { desc = "Open REPL" })
-            vim.keymap.set("n", "<leader>du", dapui.toggle, { desc = "Toggle DAP UI" })
-        end,
+        file_ignore_patterns = { "node_modules", ".git/", "vendor/" },
     },
-}, {
-    install = { colorscheme = { "catppuccin" } },
-    checker = { enabled = true, notify = false },
 })
+pcall(telescope.load_extension, "fzf")
+
+keymap("n", "<leader>ff", "<cmd>Telescope find_files<cr>", { desc = "Find files" })
+keymap("n", "<leader>fg", "<cmd>Telescope live_grep<cr>", { desc = "Live grep" })
+keymap("n", "<leader>fb", "<cmd>Telescope buffers<cr>", { desc = "Find buffers" })
+keymap("n", "<leader>fh", "<cmd>Telescope help_tags<cr>", { desc = "Help tags" })
+keymap("n", "<leader>fr", "<cmd>Telescope oldfiles<cr>", { desc = "Recent files" })
+keymap("n", "<leader>fc", "<cmd>Telescope grep_string<cr>", { desc = "Find word under cursor" })
+keymap("n", "<leader>fd", "<cmd>Telescope diagnostics<cr>", { desc = "Diagnostics" })
+keymap("n", "<leader>fs", "<cmd>Telescope lsp_document_symbols<cr>", { desc = "Document symbols" })
+keymap("n", "<leader>?", "<cmd>Telescope keymaps<cr>", { desc = "Search keymaps" })
+
+-- Treesitter (install parsers for non-bundled languages; enable native highlighting)
+require("nvim-treesitter").install({
+    "bash", "c", "css", "dockerfile", "go", "gomod", "gosum", "hcl",
+    "html", "javascript", "json", "lua", "markdown", "markdown_inline",
+    "python", "ruby", "rust", "terraform", "toml", "tsx", "typescript",
+    "vim", "vimdoc", "yaml",
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
+    callback = function(ev)
+        pcall(vim.treesitter.start, ev.buf)
+    end,
+})
+
+-- Native LSP (Neovim 0.11/0.12 vim.lsp.config + vim.lsp.enable + vim.lsp.completion)
+-- Built-in defaults on attach:
+--   K (hover), grn (rename), gra (code action), grr (references),
+--   gri (implementation), grt (type definition), grx (codelens),
+--   gO (document symbols), [d / ]d (diagnostics), <C-s> (insert signature help)
+vim.lsp.config("lua_ls", {
+    settings = {
+        Lua = {
+            runtime = { version = "LuaJIT" },
+            workspace = {
+                library = { vim.env.VIMRUNTIME },
+                checkThirdParty = false,
+            },
+            telemetry = { enable = false },
+        },
+    },
+})
+
+vim.api.nvim_create_autocmd("LspAttach", {
+    group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
+    callback = function(ev)
+        local client = vim.lsp.get_client_by_id(ev.data.client_id)
+        if client and client:supports_method("textDocument/completion") then
+            vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
+        end
+
+        local map = function(mode, lhs, rhs, desc)
+            keymap(mode, lhs, rhs, { buf = ev.buf, silent = true, desc = desc })
+        end
+
+        map("n", "gD", vim.lsp.buf.declaration, "Go to declaration")
+        map("n", "gd", vim.lsp.buf.definition, "Go to definition")
+        map("n", "gi", vim.lsp.buf.implementation, "Go to implementation")
+        map("n", "<C-s>", vim.lsp.buf.signature_help, "Signature help")
+        map("n", "<leader>D", vim.lsp.buf.type_definition, "Type definition")
+        map("n", "<leader>rn", vim.lsp.buf.rename, "Rename")
+        map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, "Code action")
+        map("n", "<leader>lf", function() vim.lsp.buf.format({ async = true }) end, "Format")
+        map("n", "<leader>ld", vim.diagnostic.open_float, "Line diagnostics")
+    end,
+})
+
+vim.lsp.enable({
+    "gopls",
+    "pyright",
+    "ruby_lsp",
+    "bashls",
+    "terraformls",
+    "lua_ls",
+    "rust_analyzer",
+    "ts_ls",
+    "jsonls",
+    "yamlls",
+})
+
+-- Git signs
+require("gitsigns").setup({
+    signs = {
+        add = { text = "│" },
+        change = { text = "│" },
+        delete = { text = "_" },
+        topdelete = { text = "‾" },
+        changedelete = { text = "~" },
+    },
+    on_attach = function(bufnr)
+        local gs = require("gitsigns")
+        local map = function(mode, lhs, rhs, desc)
+            keymap(mode, lhs, rhs, { buf = bufnr, desc = desc })
+        end
+
+        map("n", "]c", function()
+            if vim.wo.diff then
+                vim.cmd.normal({ "]c", bang = true })
+            else
+                gs.nav_hunk("next")
+            end
+        end, "Next hunk")
+
+        map("n", "[c", function()
+            if vim.wo.diff then
+                vim.cmd.normal({ "[c", bang = true })
+            else
+                gs.nav_hunk("prev")
+            end
+        end, "Previous hunk")
+
+        map("n", "<leader>gs", gs.stage_hunk, "Stage hunk")
+        map("n", "<leader>gr", gs.reset_hunk, "Reset hunk")
+        map("n", "<leader>gp", gs.preview_hunk, "Preview hunk")
+        map("n", "<leader>gb", function() gs.blame_line({ full = true }) end, "Blame line")
+    end,
+})
+
+-- Debugging (DAP)
+local dap = require("dap")
+local dapui = require("dapui")
+
+dapui.setup()
+
+dap.listeners.after.event_initialized["dapui_config"] = function()
+    dapui.open()
+end
+dap.listeners.before.event_terminated["dapui_config"] = function()
+    dapui.close()
+end
+dap.listeners.before.event_exited["dapui_config"] = function()
+    dapui.close()
+end
+
+require("dap-go").setup()
+local python_bin = vim.fn.exepath("python3") ~= "" and "python3" or "python"
+require("dap-python").setup(python_bin)
+
+keymap("n", "<leader>db", dap.toggle_breakpoint, { desc = "Toggle breakpoint" })
+keymap("n", "<leader>dc", dap.continue, { desc = "Continue" })
+keymap("n", "<leader>di", dap.step_into, { desc = "Step into" })
+keymap("n", "<leader>do", dap.step_over, { desc = "Step over" })
+keymap("n", "<leader>dO", dap.step_out, { desc = "Step out" })
+keymap("n", "<leader>dr", dap.repl.open, { desc = "Open REPL" })
+keymap("n", "<leader>du", dapui.toggle, { desc = "Toggle DAP UI" })

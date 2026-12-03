@@ -1,11 +1,29 @@
-# Global runtime versions managed by mise
+# Global runtime versions and LSP servers managed by mise
 # Run `mise upgrade` to pull newer releases.
 
 [tools]
+# Runtimes & CLI tools
 go = "latest"
 python = "latest"
+ruby = "latest"
 node = "latest"
 rust = "latest"
+tree-sitter = "latest"
+
+# LSP servers (prioritized: go, python, ruby, bash, terraform)
+"go:golang.org/x/tools/gopls" = "latest"
+"npm:pyright" = "latest"
+"gem:ruby-lsp" = "latest"
+"npm:bash-language-server" = "latest"
+terraform-ls = "latest"
+
+# Additional configured LSP servers
+lua-language-server = "latest"
+rust-analyzer = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
+"npm:vscode-langservers-extracted" = "latest"
+"npm:yaml-language-server" = "latest"
 
 [settings]
 # Use precompiled Python builds (python-build-standalone) rather than compiling from source.

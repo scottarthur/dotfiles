@@ -236,10 +236,24 @@ if command -v sheldon &>/dev/null; then
     sheldon source >/dev/null 2>&1 || true
 fi
 
-# Install global language runtimes managed by mise (Go, Python, Node, Rust)
+# Install global language runtimes and LSP servers managed by mise
 if command -v mise &>/dev/null; then
     echo "Installing/updating mise toolchains..."
     mise install -y
+fi
+
+# Ensure login POSIX/bash shells also put mise shims on PATH without clobbering ~/.profile
+if [[ -f "$HOME/.profile" ]] && ! grep -q '\.local/share/mise/shims' "$HOME/.profile"; then
+    cat <<'EOF' >> "$HOME/.profile"
+
+# mise shims (dynamic per-directory runtime & tool resolution)
+if [ -d "$HOME/.local/share/mise/shims" ]; then
+    case ":$PATH:" in
+        *":$HOME/.local/share/mise/shims:"*) ;;
+        *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
+    esac
+fi
+EOF
 fi
 
 # Set Zsh as default login shell if not already set
