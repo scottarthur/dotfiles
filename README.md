@@ -1,43 +1,42 @@
-# Dotfiles (Chezmoi)
+# Dotfiles (mise)
 
-Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile baseline managed with **[chezmoi](https://www.chezmoi.io)**, built around **Ghostty**, **Herdr TUI**, **Zsh**, and **Neovim**, with Vi editing mode enabled everywhere.
+Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile and toolchain setup managed entirely with **[mise](https://mise.jdx.dev)**, built around **Ghostty**, **Herdr TUI**, **Zsh**, and **Neovim 0.12+**, with Vi editing mode enabled everywhere.
 
 > Interactive field guide: open [docs/guide.html](docs/guide.html) in your browser (`open docs/guide.html`).
 
 ## Stack
 
+- **Manager & Toolchains:** [mise](https://mise.jdx.dev)
+  - Repo tasks (`mise.toml`): `apply`, `link`, `packages`, `tools`, `status`
+  - Global tools (`~/.config/mise/config.toml`): Go, Python, Ruby, Node, Rust, Neovim, `tree-sitter`, `ripgrep`, `fd`, `fzf`, `direnv`, `zoxide`, `sheldon`, `starship`, `atuin`, `gh`, and 10 LSP servers (`gopls`, `pyright`, `ruby-lsp`, `bash-language-server`, `terraform-ls`, `lua-language-server`, `rust-analyzer`, `typescript-language-server`, `vscode-langservers-extracted`, `yaml-language-server`)
+  - Shims (`~/.local/share/mise/shims`) exposed to interactive shells, non-interactive shells, login shells, systemd user sessions, Neovim, and coding agents
 - **Terminal (Desktop/GUI):** [Ghostty](https://ghostty.org) (`Iosevka Nerd Font`, size 16, `ssh-env` / `ssh-terminfo`)
 - **Multiplexer:** [Herdr TUI](https://herdr.dev) (`Ctrl-j` prefix, Catppuccin theme, native agent state & Kitty graphics passthrough)
-- **Shell:** Zsh (set as default login shell, sub-20ms startup, Vi mode, 24h `compinit` cache, OS paths rendered at apply time)
+- **Shell:** Zsh (set as default login shell, Vi mode, 24h `compinit` cache, runtime OS detection)
   - Plugin manager: [Sheldon](https://sheldon.cli.rs) (`zsh-completions`, `fzf-tab`, `fast-syntax-highlighting`, `zsh-autosuggestions`)
   - Prompt: [Starship](https://starship.rs) (with Vi normal/insert mode indicator)
   - History: [Atuin](https://atuin.sh) (`keymap_mode = "auto"`)
-  - Runtimes: [mise](https://mise.jdx.dev) (`~/.config/mise/config.toml` managing latest Go, Python, Node, and Rust)
-  - Navigation & Env: [Zoxide](https://github.com/ajeetdsouza/zoxide), [direnv](https://direnv.net), `fzf`, `fd`, `ripgrep`
 - **Readline:** `~/.inputrc` (`editing-mode vi` for bash, python, sqlite3, etc.)
-- **Editor:** Neovim (latest release on Debian/Ubuntu; `lazy.nvim`, Catppuccin Mocha, `nvim-tree`, `telescope`, `treesitter`, `mason` + `nvim-lspconfig`, `nvim-cmp`, `gitsigns`, `nvim-dap`)
-- **CLI & Agents:** GitHub CLI (`gh`), [Pi coding agent](https://pi.dev) (see [docs/pi.md](docs/pi.md)), [Antigravity CLI](https://antigravity.google) (`agy`)
+- **Editor:** Neovim 0.12+ native-first (`vim.pack`, built-in `catppuccin` Mocha, native statusline/progress/completion/LSP/indent guides, `telescope`, `nvim-treesitter`, `nvim-lspconfig`, `gitsigns`, `nvim-surround`, `nvim-dap`)
+- **Agents:** [Pi coding agent](https://pi.dev) (see [docs/pi.md](docs/pi.md)), [Antigravity CLI](https://antigravity.google) (`agy`)
 
 ## Repository Layout
 
-`.chezmoiroot` points chezmoi to [home/](home):
-
 ```text
 .
-├── .chezmoiroot                                   # Sets chezmoi source root to home/
-├── bootstrap.sh                                   # Optional: installs chezmoi if missing, then init --apply
-├── docs/pi.md                                     # Pi documentation
+├── mise.toml                 # Dotfiles tasks (apply, link, packages, tools, status)
+├── bootstrap.sh              # Zero-prerequisite bootstrap (installs mise, runs `mise run apply`)
+├── scripts/
+│   ├── packages.sh           # Minimal OS packages + Ghostty & Nerd Font (non-headless)
+│   ├── link.sh               # Symlinks home/ dotfiles into $HOME + ~/.profile shims
+│   └── tools.sh              # Runs `mise install -y`, installs herdr/pi/agy, syncs sheldon, sets zsh
+├── docs/
 └── home/
-    ├── .chezmoi.toml.tmpl                         # Detects osid (darwin / linux-debian / linux-fedora) & headless
-    ├── .chezmoiignore                             # Skips .config/ghostty/** on headless hosts
-    ├── .chezmoidata/packages.yaml                 # OS-agnostic canonical package list by feature + OS map
-    ├── .chezmoiscripts/
-    │   ├── run_onchange_before_10-install-packages.sh.tmpl  # Native OS packages (brew / apt / dnf)
-    │   └── run_onchange_after_20-setup-tools.sh.tmpl        # Custom installers (mise, Neovim, etc.), sheldon sync, default zsh
-    ├── dot_zshenv
-    ├── dot_zshrc.tmpl
-    ├── dot_inputrc
-    ├── dot_config/
+    ├── .zshenv
+    ├── .zshrc
+    ├── .inputrc
+    ├── .config/
+    │   ├── environment.d/mise.conf
     │   ├── mise/config.toml
     │   ├── sheldon/plugins.toml
     │   ├── starship.toml
@@ -46,34 +45,30 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile b
     │   ├── nvim/init.lua
     │   ├── gh/config.yml
     │   └── ghostty/config
-    └── dot_pi/agent/settings.json
+    └── .pi/agent/settings.json
 ```
 
 ## Quick Start
 
-From a cloned repo (installs `chezmoi` if needed, then runs `chezmoi init --source . --apply`):
+From a cloned repo on a fresh machine:
 
 ```bash
 ./bootstrap.sh
 ```
 
-Or directly with `chezmoi`:
+Or once `mise` is installed:
 
 ```bash
-chezmoi init --source . --apply
-# Preview changes first:
-chezmoi diff
-```
-
-Once pushed to GitHub:
-
-```bash
-chezmoi init --apply <your-github-username>
+mise trust
+mise run apply    # full bootstrap/sync (packages -> link -> tools)
+mise run link     # re-symlink dotfiles only
+mise run status   # check symlink health
+mise upgrade      # upgrade all runtimes, CLI tools, and LSPs
 ```
 
 ## Headless Linux
 
-`home/.chezmoi.toml.tmpl` sets `headless = false` automatically on macOS or Linux sessions with `DISPLAY` / `WAYLAND_DISPLAY`. When running `chezmoi init` on Linux without a display server, it prompts once (or defaults to `true` non-interactively) and skips Ghostty, Nerd Font, and `~/.config/ghostty/config`.
+`scripts/packages.sh` and `scripts/link.sh` automatically detect headless Linux when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set (or when `DOTFILES_HEADLESS=1`) and skip Ghostty, Nerd Font, and `~/.config/ghostty/config`.
 
 ## Local Overrides
 

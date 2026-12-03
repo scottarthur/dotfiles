@@ -1,6 +1,6 @@
 # =============================================================================
 # Zsh Configuration — Minimal, Cross-Platform (macOS & Linux), Vi-Mode
-# Managed by chezmoi
+# Managed by mise dotfiles
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -8,23 +8,19 @@
 # -----------------------------------------------------------------------------
 typeset -U path PATH
 
-{{- if eq .chezmoi.os "darwin" }}
-{{-   if eq .chezmoi.arch "arm64" }}
-export HOMEBREW_PREFIX="/opt/homebrew"
-export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
-export HOMEBREW_REPOSITORY="/opt/homebrew"
-path=("/opt/homebrew/bin" "/opt/homebrew/sbin" $path)
-fpath=("/opt/homebrew/share/zsh/site-functions" $fpath)
-{{-   else }}
-if [[ -x /usr/local/bin/brew ]]; then
-    eval "$(/usr/local/bin/brew shellenv)"
-fi
-{{-   end }}
-{{- else if eq .chezmoi.os "linux" }}
-if [[ -d /home/linuxbrew/.linuxbrew ]]; then
+if [[ "$OSTYPE" == darwin* ]]; then
+    if [[ -d /opt/homebrew ]]; then
+        export HOMEBREW_PREFIX="/opt/homebrew"
+        export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
+        export HOMEBREW_REPOSITORY="/opt/homebrew"
+        path=("/opt/homebrew/bin" "/opt/homebrew/sbin" $path)
+        fpath=("/opt/homebrew/share/zsh/site-functions" $fpath)
+    elif [[ -x /usr/local/bin/brew ]]; then
+        eval "$(/usr/local/bin/brew shellenv)"
+    fi
+elif [[ -d /home/linuxbrew/.linuxbrew ]]; then
     eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
-{{- end }}
 
 export GOPATH="${GOPATH:-$HOME/go}"
 export GOBIN="$GOPATH/bin"
@@ -46,11 +42,11 @@ export EDITOR="nvim"
 export VISUAL="nvim"
 [[ -t 0 ]] && export GPG_TTY="$(tty)"
 
-{{- if eq .chezmoi.os "darwin" }}
-export NOTES_FILE="${NOTES_FILE:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents/notes.md}"
-{{- else }}
-export NOTES_FILE="${NOTES_FILE:-$HOME/notes.md}"
-{{- end }}
+if [[ "$OSTYPE" == darwin* ]]; then
+    export NOTES_FILE="${NOTES_FILE:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents/notes.md}"
+else
+    export NOTES_FILE="${NOTES_FILE:-$HOME/notes.md}"
+fi
 
 export HISTFILE="${ZDOTDIR:-$HOME}/.zsh_history"
 export HISTSIZE=100000

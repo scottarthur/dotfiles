@@ -1,14 +1,26 @@
-# Global runtime versions and LSP servers managed by mise
+# Global runtimes, CLI tools, and LSP servers managed by mise
 # Run `mise upgrade` to pull newer releases.
 
 [tools]
-# Runtimes & CLI tools
+# Runtimes
 go = "latest"
 python = "latest"
 ruby = "latest"
 node = "latest"
 rust = "latest"
+
+# Editor & CLI tools
+neovim = "latest"
 tree-sitter = "latest"
+ripgrep = "latest"
+fd = "latest"
+fzf = "latest"
+direnv = "latest"
+zoxide = "latest"
+sheldon = "latest"
+starship = "latest"
+atuin = "latest"
+gh = "latest"
 
 # LSP servers (prioritized: go, python, ruby, bash, terraform)
 "go:golang.org/x/tools/gopls" = "latest"

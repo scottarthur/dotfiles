@@ -1,0 +1,23 @@
+# Dotfiles management tasks powered by mise
+# Run `mise run apply` to bootstrap or sync a machine.
+
+[tasks.packages]
+description = "Install minimal OS packages and optional GUI apps (Ghostty, Nerd Font)"
+run = "./scripts/packages.sh"
+
+[tasks.link]
+description = "Symlink dotfiles from home/ into $HOME and configure ~/.profile shims"
+run = "./scripts/link.sh"
+
+[tasks.tools]
+description = "Install mise toolchains/LSPs, custom agent CLIs, Sheldon plugins, and default Zsh"
+run = "./scripts/tools.sh"
+
+[tasks.apply]
+description = "Full idempotent dotfiles bootstrap/sync (packages -> link -> tools)"
+depends = ["packages", "link"]
+run = "./scripts/tools.sh"
+
+[tasks.status]
+description = "Check dotfile symlink health"
+run = "./scripts/link.sh --check"
