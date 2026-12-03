@@ -2,8 +2,16 @@
 -- Neovim Configuration (Neovim 0.12+ Native-First)
 -- =============================================================================
 
--- Ensure mise shims are first on PATH in all launch contexts (GUI, tmux, non-login
--- shells, and when switching directories with per-project mise.toml files)
+-- Ensure mise shims and GOPATH/bin are on PATH in all launch contexts (GUI, tmux,
+-- non-login shells, and when switching directories with per-project mise.toml files)
+local gopath = vim.env.GOPATH or (vim.env.HOME .. "/go")
+local gobin = vim.env.GOBIN or (gopath .. "/bin")
+vim.env.GOPATH = gopath
+vim.env.GOBIN = gobin
+if vim.uv.fs_stat(gobin) then
+    vim.env.PATH = gobin .. ":" .. (vim.env.PATH or "")
+end
+
 local mise_data = vim.env.MISE_DATA_DIR
     or ((vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")) .. "/mise")
 local mise_shims = mise_data .. "/shims"

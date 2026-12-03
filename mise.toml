@@ -8,8 +8,16 @@
 # Linux-only systemd user session PATH (GUI apps, IDEs, background services)
 "~/.config/environment.d/mise.conf" = { source = "home/.config/environment.d/mise.conf", mode = "symlink", variants = [{ os = "linux" }] }
 
-# Managed block in ~/.profile so login POSIX/bash shells resolve mise shims without clobbering distro defaults
+# Managed block in ~/.profile so login POSIX/bash shells resolve mise shims & Go binaries without clobbering distro defaults
 "~/.profile/mise-shims" = { block = '''
+export GOPATH="${GOPATH:-$HOME/go}"
+export GOBIN="$GOPATH/bin"
+if [ -d "$GOBIN" ]; then
+    case ":$PATH:" in
+        *":$GOBIN:"*) ;;
+        *) export PATH="$GOBIN:$PATH" ;;
+    esac
+fi
 if [ -d "$HOME/.local/share/mise/shims" ]; then
     case ":$PATH:" in
         *":$HOME/.local/share/mise/shims:"*) ;;

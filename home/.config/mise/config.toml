@@ -37,6 +37,11 @@ rust-analyzer = "latest"
 "npm:vscode-langservers-extracted" = "latest"
 "npm:yaml-language-server" = "latest"
 
+[env]
+GOPATH = "{{ env.HOME }}/go"
+GOBIN = "{{ env.HOME }}/go/bin"
+_.path = ["{{ env.HOME }}/go/bin"]
+
 [settings]
 # Use precompiled Python builds (python-build-standalone) rather than compiling from source.
 python.compile = false
