@@ -1,10 +1,14 @@
+onboarding = false
 # Herdr Configuration
 # Docs: https://herdr.dev
 # Inspect all options with: herdr --default-config
 
 [theme]
 name = "catppuccin"
+auto_switch = false
 
+[terminal]
+default_shell = "zsh"
 [keys]
 # Prefix key (matches old tmux muscle memory; default is "ctrl+b")
 prefix = "ctrl+j"
@@ -12,3 +16,9 @@ prefix = "ctrl+j"
 # Split panes using both tmux-style (| / -) and Herdr defaults (v / minus)
 split_vertical = ["prefix+|", "prefix+v"]
 split_horizontal = "prefix+minus"
+
+[ui.toast]
+delivery = "terminal"
+
+[ui]
+status_indicators = "symbols"

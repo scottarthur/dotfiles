@@ -25,31 +25,31 @@ packages:
       - atuin
     herdr:
       - herdr
+    mise:
+      - mise
     nvim:
       - neovim
-      - nodejs
-      - go
-      - python
-      - rust
     gh:
       - gh
     pi:
       - pi
+    agy:
+      - agy
   gui:
     ghostty:
       - ghostty
-      - font-fira-code-nerd
+      - font-iosevka-nerd
 
 package_map:
   darwin:
-    nodejs:
-      formula: node
     ghostty:
       cask: ghostty
-    font-fira-code-nerd:
-      cask: font-fira-code-nerd-font
+    font-iosevka-nerd:
+      cask: font-iosevka-nerd-font
     pi:
       custom: pi
+    agy:
+      custom: agy
     tar:
       skip: true
     fontconfig:
@@ -57,14 +57,10 @@ package_map:
   linux-debian:
     fd:
       apt: [fd-find]
-    nodejs:
-      apt: [nodejs, npm]
-    go:
-      apt: [golang]
-    python:
-      apt: [python3, python3-pip, python3-venv]
-    rust:
-      apt: [rustc, cargo]
+    mise:
+      custom: mise
+    neovim:
+      custom: neovim
     xz:
       apt: [xz-utils]
     zoxide:
@@ -82,21 +78,17 @@ package_map:
       custom: herdr
     pi:
       custom: pi
+    agy:
+      custom: agy
     ghostty:
       custom: ghostty
-    font-fira-code-nerd:
+    font-iosevka-nerd:
       custom: nerd_font
   linux-fedora:
     fd:
       dnf: [fd-find]
-    nodejs:
-      dnf: [nodejs, npm]
-    go:
-      dnf: [golang]
-    python:
-      dnf: [python3, python3-pip]
-    rust:
-      dnf: [rust, cargo]
+    mise:
+      custom: mise
     sheldon:
       custom: sheldon
     starship:
@@ -107,7 +99,9 @@ package_map:
       custom: herdr
     pi:
       custom: pi
+    agy:
+      custom: agy
     ghostty:
       custom: ghostty
-    font-fira-code-nerd:
+    font-iosevka-nerd:
       custom: nerd_font

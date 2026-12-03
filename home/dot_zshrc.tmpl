@@ -141,8 +141,12 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' menu no
 
 # -----------------------------------------------------------------------------
-# 7. Binary Integrations (Zoxide, Starship, Atuin, Direnv)
+# 7. Binary Integrations (Mise, Zoxide, Starship, Atuin, Direnv)
 # -----------------------------------------------------------------------------
+if command -v mise &>/dev/null; then
+    eval "$(mise activate zsh)"
+fi
+
 if command -v zoxide &>/dev/null; then
     eval "$(zoxide init zsh --cmd cd)"
 fi

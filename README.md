@@ -1,21 +1,22 @@
 # Dotfiles (Chezmoi)
 
-Minimalist, cross-platform (macOS + Debian/Ubuntu + Fedora) dotfile baseline managed with **[chezmoi](https://www.chezmoi.io)**, built around **Ghostty**, **Herdr TUI**, **Zsh**, and **Neovim**, with Vi editing mode enabled everywhere.
+Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile baseline managed with **[chezmoi](https://www.chezmoi.io)**, built around **Ghostty**, **Herdr TUI**, **Zsh**, and **Neovim**, with Vi editing mode enabled everywhere.
 
 > Interactive field guide: open [docs/guide.html](docs/guide.html) in your browser (`open docs/guide.html`).
 
 ## Stack
 
-- **Terminal (Desktop/GUI):** [Ghostty](https://ghostty.org) (`FiraCode Nerd Font`, size 16, `ssh-env` / `ssh-terminfo`)
+- **Terminal (Desktop/GUI):** [Ghostty](https://ghostty.org) (`Iosevka Nerd Font`, size 16, `ssh-env` / `ssh-terminfo`)
 - **Multiplexer:** [Herdr TUI](https://herdr.dev) (`Ctrl-j` prefix, Catppuccin theme, native agent state & Kitty graphics passthrough)
-- **Shell:** Zsh (sub-20ms startup, Vi mode, 24h `compinit` cache, OS paths rendered at apply time)
+- **Shell:** Zsh (set as default login shell, sub-20ms startup, Vi mode, 24h `compinit` cache, OS paths rendered at apply time)
   - Plugin manager: [Sheldon](https://sheldon.cli.rs) (`zsh-completions`, `fzf-tab`, `fast-syntax-highlighting`, `zsh-autosuggestions`)
   - Prompt: [Starship](https://starship.rs) (with Vi normal/insert mode indicator)
   - History: [Atuin](https://atuin.sh) (`keymap_mode = "auto"`)
+  - Runtimes: [mise](https://mise.jdx.dev) (`~/.config/mise/config.toml` managing latest Go, Python, Node, and Rust)
   - Navigation & Env: [Zoxide](https://github.com/ajeetdsouza/zoxide), [direnv](https://direnv.net), `fzf`, `fd`, `ripgrep`
 - **Readline:** `~/.inputrc` (`editing-mode vi` for bash, python, sqlite3, etc.)
-- **Editor:** Neovim (`lazy.nvim`, Catppuccin Mocha, `nvim-tree`, `telescope`, `treesitter`, `mason` + `nvim-lspconfig`, `nvim-cmp`, `gitsigns`, `nvim-dap`)
-- **CLI & Agents:** GitHub CLI (`gh`), [Pi coding agent](https://pi.dev) (see [docs/pi.md](docs/pi.md))
+- **Editor:** Neovim (latest release on Debian/Ubuntu; `lazy.nvim`, Catppuccin Mocha, `nvim-tree`, `telescope`, `treesitter`, `mason` + `nvim-lspconfig`, `nvim-cmp`, `gitsigns`, `nvim-dap`)
+- **CLI & Agents:** GitHub CLI (`gh`), [Pi coding agent](https://pi.dev) (see [docs/pi.md](docs/pi.md)), [Antigravity CLI](https://antigravity.google) (`agy`)
 
 ## Repository Layout
 
@@ -32,11 +33,12 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu + Fedora) dotfile baseline man
     ├── .chezmoidata/packages.yaml                 # OS-agnostic canonical package list by feature + OS map
     ├── .chezmoiscripts/
     │   ├── run_onchange_before_10-install-packages.sh.tmpl  # Native OS packages (brew / apt / dnf)
-    │   └── run_onchange_after_20-setup-tools.sh.tmpl        # Custom installers + fdfind link + sheldon sync
+    │   └── run_onchange_after_20-setup-tools.sh.tmpl        # Custom installers (mise, Neovim, etc.), sheldon sync, default zsh
     ├── dot_zshenv
     ├── dot_zshrc.tmpl
     ├── dot_inputrc
     ├── dot_config/
+    │   ├── mise/config.toml
     │   ├── sheldon/plugins.toml
     │   ├── starship.toml
     │   ├── atuin/config.toml

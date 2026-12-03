@@ -27,7 +27,7 @@
     --teal: #94e2d5;
     --sky: #89dceb;
     --radius: 10px;
-    --mono: ui-monospace, "FiraCode Nerd Font", "Fira Code", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --mono: ui-monospace, "Iosevka Nerd Font", "Iosevka", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   }
 
@@ -415,7 +415,7 @@
   </p>
   <div class="pill-row">
     <span class="pill">chezmoi (.chezmoiroot: home)</span>
-    <span class="pill">Ghostty (FiraCode Nerd Font 16)</span>
+    <span class="pill">Ghostty (Iosevka Nerd Font 16)</span>
     <span class="pill">Herdr TUI (prefix: Ctrl-j)</span>
     <span class="pill">Zsh + Sheldon + Starship + Atuin</span>
     <span class="pill">Neovim 0.11+ (Leader: Space)</span>
@@ -676,17 +676,18 @@ chezmoi state delete-bucket --bucket=scriptState  # Force re-run of all run_onch
         <tr><td><code>home/.chezmoiignore</code></td><td>Ignores <code>.config/ghostty/**</code> when <code>headless = true</code></td></tr>
         <tr><td><code>home/.chezmoidata/packages.yaml</code></td><td>OS-agnostic packages grouped by feature + OS mapping</td></tr>
         <tr><td><code>home/.chezmoiscripts/run_onchange_before_10-install-packages.sh.tmpl</code></td><td>Installs missing Brew / apt / dnf packages when <code>packages.yaml</code> changes</td></tr>
-        <tr><td><code>home/.chezmoiscripts/run_onchange_after_20-setup-tools.sh.tmpl</code></td><td>Installs custom tools (<code>sheldon</code>, <code>starship</code>, <code>atuin</code>, <code>herdr</code>, <code>pi</code>, etc.), <code>fd</code> link, and syncs Sheldon</td></tr>
-        <tr><td><code>home/dot_zshrc.tmpl</code> → <code>~/.zshrc</code></td><td>Sub-20ms Zsh config (Vi mode, Sheldon, Starship, Atuin, Zoxide, direnv, functions)</td></tr>
+        <tr><td><code>home/.chezmoiscripts/run_onchange_after_20-setup-tools.sh.tmpl</code></td><td>Installs custom tools (<code>mise</code>, latest <code>neovim</code> on Debian, <code>sheldon</code>, <code>starship</code>, <code>atuin</code>, <code>herdr</code>, <code>pi</code>, <code>agy</code>), runs <code>mise install</code>, syncs Sheldon, and sets Zsh as default shell</td></tr>
+        <tr><td><code>home/dot_zshrc.tmpl</code> → <code>~/.zshrc</code></td><td>Sub-20ms Zsh config (Vi mode, mise, Sheldon, Starship, Atuin, Zoxide, direnv, functions)</td></tr>
         <tr><td><code>home/dot_zshenv</code> → <code>~/.zshenv</code></td><td><code>EDITOR=nvim</code>, <code>VISUAL=nvim</code></td></tr>
         <tr><td><code>home/dot_inputrc</code> → <code>~/.inputrc</code></td><td>Global Readline Vi mode</td></tr>
+        <tr><td><code>home/dot_config/mise/config.toml</code></td><td>Global language runtimes (<code>go</code>, <code>python</code>, <code>node</code>, <code>rust</code> at <code>latest</code>)</td></tr>
         <tr><td><code>home/dot_config/sheldon/plugins.toml</code></td><td><code>zsh-completions</code>, <code>fzf-tab</code>, <code>fast-syntax-highlighting</code>, <code>zsh-autosuggestions</code></td></tr>
         <tr><td><code>home/dot_config/starship.toml</code></td><td>Prompt with Vi mode indicator &amp; SSH hostname</td></tr>
         <tr><td><code>home/dot_config/atuin/config.toml</code></td><td>History search (<code>keymap_mode = "auto"</code>, <code>style = "compact"</code>)</td></tr>
-        <tr><td><code>home/dot_config/herdr/config.toml</code></td><td><code>theme = "catppuccin"</code>, <code>prefix = "ctrl+j"</code>, split bindings</td></tr>
+        <tr><td><code>home/dot_config/herdr/config.toml</code></td><td><code>theme = "catppuccin"</code>, <code>default_shell = "zsh"</code>, <code>prefix = "ctrl+j"</code>, split bindings</td></tr>
         <tr><td><code>home/dot_config/nvim/init.lua</code></td><td>Neovim 0.11+ config (<code>lazy.nvim</code>, Catppuccin Mocha, Mason, Telescope, DAP)</td></tr>
         <tr><td><code>home/dot_config/gh/config.yml</code></td><td>GitHub CLI config (<code>editor: nvim</code>, <code>co: pr checkout</code>)</td></tr>
-        <tr><td><code>home/dot_config/ghostty/config</code></td><td><code>FiraCode Nerd Font</code> size 16, <code>ssh-env,ssh-terminfo</code> (GUI only)</td></tr>
+        <tr><td><code>home/dot_config/ghostty/config</code></td><td><code>Iosevka Nerd Font</code> size 16, <code>ssh-env,ssh-terminfo</code> (GUI only)</td></tr>
         <tr><td><code>home/dot_pi/agent/settings.json</code></td><td>Pi coding agent default provider/model settings</td></tr>
       </tbody>
     </table>
@@ -707,7 +708,7 @@ const LAYERS = {
     title: "Layer 2: Ghostty (GPU-Accelerated Terminal Host)",
     items: [
       "Zero UI clutter: Herdr handles splits, tabs, and workspaces, leaving Ghostty as a pure Metal/GTK4 canvas.",
-      "Configures <code>FiraCode Nerd Font</code> at size 16 and <code>shell-integration-features = ssh-env,ssh-terminfo</code>.",
+      "Configures <code>Iosevka Nerd Font</code> at size 16 and <code>shell-integration-features = ssh-env,ssh-terminfo</code>.",
       "Supports Kitty graphics protocol, synchronized output (DEC 2026), and OSC 133 semantic prompt boundaries natively.",
       "Skipped automatically on headless Linux servers via <code>.chezmoiignore</code>."
     ]
