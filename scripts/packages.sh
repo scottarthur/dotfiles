@@ -77,7 +77,8 @@ if [[ "$OS" == "Darwin" ]]; then
     fi
 elif [[ "$OS" == "Linux" ]]; then
     if command -v apt-get &>/dev/null; then
-        pkgs=(git curl wget tar xz-utils fontconfig zsh build-essential)
+        pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential)
+        [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
             dpkg -s "$p" &>/dev/null || missing+=("$p")
@@ -88,7 +89,8 @@ elif [[ "$OS" == "Linux" ]]; then
             run_root apt-get install -y "${missing[@]}"
         fi
     elif command -v dnf &>/dev/null; then
-        pkgs=(git curl wget tar xz fontconfig zsh gcc make)
+        pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make)
+        [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
             rpm -q "$p" &>/dev/null || missing+=("$p")

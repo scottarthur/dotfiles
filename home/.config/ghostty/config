@@ -4,7 +4,7 @@ font-family = Iosevka Nerd Font
 font-size = 16
 
 # Automatically launch into Herdr with Zsh (falls back to Zsh login shell if herdr isn't installed)
-command = /bin/sh -c 'export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ZSH_BIN="$(command -v zsh 2>/dev/null || true)"; [ -n "$ZSH_BIN" ] && export SHELL="$ZSH_BIN"; if command -v herdr >/dev/null 2>&1; then exec herdr; else exec "${SHELL:-/bin/zsh}" -l; fi'
+command = /bin/sh -c 'export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ZSH_BIN="$(command -v zsh 2>/dev/null || true)"; [ -n "$ZSH_BIN" ] && export SHELL="$ZSH_BIN"; if command -v herdr >/dev/null 2>&1; then exec herdr; else exec "${SHELL:-/bin/zsh}" -l; fi'
 
 # Fix "xterm-ghostty unknown terminal" over ssh
 shell-integration-features = ssh-env,ssh-terminfo

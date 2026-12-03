@@ -14,6 +14,10 @@ if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     export PATH="$HOME/.local/bin:$PATH"
 fi
 
+if [[ "$(uname -s)" == "Darwin" ]] && ! command -v brew &>/dev/null; then
+    eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
+fi
+
 if ! command -v mise &>/dev/null; then
     echo "Installing mise..."
     curl -fsSL https://mise.run | sh

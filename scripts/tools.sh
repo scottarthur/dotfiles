@@ -2,6 +2,9 @@
 set -euo pipefail
 
 mkdir -p "$HOME/.local/bin"
+if [[ "$(uname -s)" == "Darwin" ]] && ! command -v brew &>/dev/null; then
+    eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
+fi
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
 run_root() {
