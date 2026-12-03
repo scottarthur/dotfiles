@@ -1,23 +1,35 @@
-# Dotfiles management tasks powered by mise
-# Run `mise run apply` to bootstrap or sync a machine.
+# Dotfiles & tasks managed natively by mise
+# Run `mise run apply` to bootstrap or sync a machine, or `mise dot apply` / `mise dot status` for dotfiles only.
+
+[dotfiles]
+# Symlink every dotfile under home/ into ~ (Linux-only environment.d handled separately below)
+"~" = { source = "home", mode = "symlink-each", exclude = [".config/environment.d/**"] }
+
+# Linux-only systemd user session PATH (GUI apps, IDEs, background services)
+"~/.config/environment.d/mise.conf" = { source = "home/.config/environment.d/mise.conf", mode = "symlink", variants = [{ os = "linux" }] }
+
+# Managed block in ~/.profile so login POSIX/bash shells resolve mise shims without clobbering distro defaults
+"~/.profile/mise-shims" = { block = '''
+if [ -d "$HOME/.local/share/mise/shims" ]; then
+    case ":$PATH:" in
+        *":$HOME/.local/share/mise/shims:"*) ;;
+        *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
+    esac
+fi
+''' }
 
 [tasks.packages]
 description = "Install minimal OS packages and optional GUI apps (Ghostty, Nerd Font)"
 run = "./scripts/packages.sh"
-
-[tasks.link]
-description = "Symlink dotfiles from home/ into $HOME and configure ~/.profile shims"
-run = "./scripts/link.sh"
 
 [tasks.tools]
 description = "Install mise toolchains/LSPs, custom agent CLIs, Sheldon plugins, and default Zsh"
 run = "./scripts/tools.sh"
 
 [tasks.apply]
-description = "Full idempotent dotfiles bootstrap/sync (packages -> link -> tools)"
-depends = ["packages", "link"]
-run = "./scripts/tools.sh"
-
-[tasks.status]
-description = "Check dotfile symlink health"
-run = "./scripts/link.sh --check"
+description = "Full idempotent dotfiles bootstrap/sync (packages -> dotfiles -> tools)"
+depends = ["packages"]
+run = [
+    "mise dot apply --yes",
+    "./scripts/tools.sh",
+]

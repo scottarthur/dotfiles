@@ -7,7 +7,8 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
 ## Stack
 
 - **Manager & Toolchains:** [mise](https://mise.jdx.dev)
-  - Repo tasks (`mise.toml`): `apply`, `link`, `packages`, `tools`, `status`
+  - Native dotfiles (`[dotfiles]` in `mise.toml`): `mise dot apply`, `mise dot diff`, `mise dot status` (uses `symlink-each`, OS-scoped entries, and a managed `~/.profile` block)
+  - Repo tasks (`mise.toml`): `apply`, `packages`, `tools`
   - Global tools (`~/.config/mise/config.toml`): Go, Python, Ruby, Node, Rust, Neovim, `tree-sitter`, `ripgrep`, `fd`, `fzf`, `direnv`, `zoxide`, `sheldon`, `starship`, `atuin`, `gh`, and 10 LSP servers (`gopls`, `pyright`, `ruby-lsp`, `bash-language-server`, `terraform-ls`, `lua-language-server`, `rust-analyzer`, `typescript-language-server`, `vscode-langservers-extracted`, `yaml-language-server`)
   - Shims (`~/.local/share/mise/shims`) exposed to interactive shells, non-interactive shells, login shells, systemd user sessions, Neovim, and coding agents
 - **Terminal (Desktop/GUI):** [Ghostty](https://ghostty.org) (`Iosevka Nerd Font`, size 16, `ssh-env` / `ssh-terminfo`)
@@ -24,11 +25,10 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
 
 ```text
 .
-├── mise.toml                 # Dotfiles tasks (apply, link, packages, tools, status)
+├── mise.toml                 # Native [dotfiles] entries + bootstrap tasks (apply, packages, tools)
 ├── bootstrap.sh              # Zero-prerequisite bootstrap (installs mise, runs `mise run apply`)
 ├── scripts/
 │   ├── packages.sh           # Minimal OS packages + Ghostty & Nerd Font (non-headless)
-│   ├── link.sh               # Symlinks home/ dotfiles into $HOME + ~/.profile shims
 │   └── tools.sh              # Runs `mise install -y`, installs herdr/pi/agy, syncs sheldon, sets zsh
 ├── docs/
 └── home/
@@ -60,15 +60,16 @@ Or once `mise` is installed:
 
 ```bash
 mise trust
-mise run apply    # full bootstrap/sync (packages -> link -> tools)
-mise run link     # re-symlink dotfiles only
-mise run status   # check symlink health
+mise run apply    # full bootstrap/sync (packages -> mise dot apply -> tools)
+mise dot apply    # deploy/update dotfiles only
+mise dot diff     # preview dotfile changes
+mise dot status   # check dotfile state
 mise upgrade      # upgrade all runtimes, CLI tools, and LSPs
 ```
 
 ## Headless Linux
 
-`scripts/packages.sh` and `scripts/link.sh` automatically detect headless Linux when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set (or when `DOTFILES_HEADLESS=1`) and skip Ghostty, Nerd Font, and `~/.config/ghostty/config`.
+`scripts/packages.sh` automatically detects headless Linux when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set (or when `DOTFILES_HEADLESS=1`) and skips Ghostty and Nerd Font.
 
 ## Local Overrides
 
