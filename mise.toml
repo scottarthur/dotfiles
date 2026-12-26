@@ -38,6 +38,6 @@ run = "./scripts/tools.sh"
 description = "Full idempotent dotfiles bootstrap/sync (packages -> dotfiles -> tools)"
 depends = ["packages"]
 run = [
-    "mise dot apply --yes",
+    "mise dot apply --force --yes",
     "./scripts/tools.sh",
 ]
