@@ -35,7 +35,7 @@ description = "Install mise toolchains/LSPs, custom agent CLIs, Sheldon plugins,
 run = "./scripts/tools.sh"
 
 [tasks.ssh]
-description = "Fetch SSH keypair from 1Password into ~/.ssh and add it to ssh-agent"
+description = "Fetch SSH keypair from 1Password into ~/.ssh, authorize it, and add it to ssh-agent"
 run = "./scripts/ssh.sh"
 
 [tasks.apply]

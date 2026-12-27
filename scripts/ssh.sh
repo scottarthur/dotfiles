@@ -64,6 +64,35 @@ fetch_from_1password() {
     echo "Installed SSH keypair to $SSH_KEY_PATH{,.pub}"
 }
 
+authorize_ssh_key() {
+    local pub_file="${SSH_KEY_PATH}.pub"
+    [[ -s "$pub_file" ]] || return 0
+
+    local pub_line key_body
+    pub_line="$(tr -d '\r' < "$pub_file" | awk 'NF {print; exit}')"
+    key_body="$(printf '%s\n' "$pub_line" | awk 'NF >= 2 {print $1 " " $2; exit}')"
+    [[ -n "$key_body" ]] || return 0
+
+    mkdir -p "$SSH_DIR"
+    chmod 700 "$SSH_DIR"
+
+    local auth_keys="$SSH_DIR/authorized_keys"
+    if [[ -f "$auth_keys" ]] && grep -qF -- "$key_body" "$auth_keys"; then
+        chmod 600 "$auth_keys"
+        return 0
+    fi
+
+    (
+        umask 077
+        if [[ -s "$auth_keys" ]] && [[ "$(tail -c 1 "$auth_keys" | wc -l)" -eq 0 ]]; then
+            printf '\n' >> "$auth_keys"
+        fi
+        printf '%s\n' "$pub_line" >> "$auth_keys"
+    )
+    chmod 600 "$auth_keys"
+    echo "Authorized public key from $pub_file in $auth_keys"
+}
+
 add_to_ssh_agent() {
     [[ -f "$SSH_KEY_PATH" ]] || return 0
     command -v ssh-add &>/dev/null || return 0
@@ -93,4 +122,5 @@ add_to_ssh_agent() {
 }
 
 fetch_from_1password
+authorize_ssh_key
 add_to_ssh_agent
