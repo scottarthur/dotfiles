@@ -7,9 +7,9 @@
 # Local overrides & secrets
 **/private-config*
 **/*.local*
-home/dot_config/gh/hosts.yml
-home/dot_config/nvim/lazy-lock.json
-home/dot_pi/agent/auth.json
-home/dot_pi/agent/sessions/
-home/dot_config/atuin/key
-home/dot_config/atuin/session
+home/.config/gh/hosts.yml
+home/.config/nvim/lazy-lock.json
+home/.pi/agent/auth.json
+home/.pi/agent/sessions/
+home/.config/atuin/key
+home/.config/atuin/session
