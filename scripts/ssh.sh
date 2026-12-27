@@ -118,10 +118,7 @@ add_to_ssh_agent() {
 
     local agent_rc=0
     ssh-add -l &>/dev/null || agent_rc=$?
-    if [[ $agent_rc -eq 2 ]]; then
-        echo "Note: No ssh-agent running in this environment. Start one and run: ssh-add $SSH_KEY_PATH"
-        return 0
-    fi
+    [[ $agent_rc -eq 2 ]] && return 0
 
     # Skip if this key's fingerprint is already loaded in ssh-agent
     if [[ -f "${SSH_KEY_PATH}.pub" ]] && command -v ssh-keygen &>/dev/null; then
