@@ -55,6 +55,49 @@ install_ghostty_linux() {
     fi
 }
 
+install_1password_cli_linux() {
+    command -v op &>/dev/null && return 0
+    echo "Installing 1Password CLI..."
+    if command -v apt-get &>/dev/null; then
+        local arch tmp_key
+        arch="$(dpkg --print-architecture)"
+        if [[ ! -f /etc/apt/sources.list.d/1password.list ]] && ! apt-cache show 1password-cli &>/dev/null; then
+            tmp_key="$(mktemp)"
+            trap 'rm -f "${tmp_key:-}"' RETURN
+            curl -fsSL https://downloads.1password.com/linux/keys/1password.asc -o "$tmp_key"
+            run_root mkdir -p /usr/share/keyrings /etc/debsig/policies/AC2D62742012EA22 /usr/share/debsig/keyrings/AC2D62742012EA22
+            run_root gpg --batch --yes --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg "$tmp_key"
+            printf 'deb [arch=%s signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/%s stable main\n' "$arch" "$arch" | \
+                run_root tee /etc/apt/sources.list.d/1password.list >/dev/null
+            curl -fsSL https://downloads.1password.com/linux/debian/debsig/1password.pol | \
+                run_root tee /etc/debsig/policies/AC2D62742012EA22/1password.pol >/dev/null
+            run_root gpg --batch --yes --dearmor --output /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg "$tmp_key"
+            run_root chmod 644 \
+                /usr/share/keyrings/1password-archive-keyring.gpg \
+                /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg \
+                /etc/debsig/policies/AC2D62742012EA22/1password.pol \
+                /etc/apt/sources.list.d/1password.list
+        fi
+        run_root apt-get update
+        run_root apt-get install -y 1password-cli
+    elif command -v dnf &>/dev/null; then
+        if [[ ! -f /etc/yum.repos.d/1password.repo ]]; then
+            run_root rpm --import https://downloads.1password.com/linux/keys/1password.asc
+            run_root tee /etc/yum.repos.d/1password.repo >/dev/null <<'EOF'
+[1password]
+name=1Password Stable Channel
+baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://downloads.1password.com/linux/keys/1password.asc
+EOF
+        fi
+        run_root dnf install -y 1password-cli
+    else
+        echo "Warning: Unsupported package manager for 1password-cli. See https://developer.1password.com/docs/cli/get-started/"
+    fi
+}
+
 if [[ "$OS" == "Darwin" ]]; then
     if ! command -v brew &>/dev/null; then
         eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
@@ -78,7 +121,7 @@ if [[ "$OS" == "Darwin" ]]; then
     brew list --cask 1password-cli &>/dev/null || brew install --cask 1password-cli
 elif [[ "$OS" == "Linux" ]]; then
     if command -v apt-get &>/dev/null; then
-        pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential)
+        pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential gnupg ca-certificates)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
@@ -88,9 +131,6 @@ elif [[ "$OS" == "Linux" ]]; then
             echo "Installing apt packages: ${missing[*]}..."
             run_root apt-get update
             run_root apt-get install -y "${missing[@]}"
-        fi
-        if ! command -v op &>/dev/null && apt-cache show 1password-cli &>/dev/null; then
-            run_root apt-get install -y 1password-cli
         fi
     elif command -v dnf &>/dev/null; then
         pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make)
@@ -103,10 +143,9 @@ elif [[ "$OS" == "Linux" ]]; then
             echo "Installing dnf packages: ${missing[*]}..."
             run_root dnf install -y "${missing[@]}"
         fi
-        if ! command -v op &>/dev/null; then
-            run_root dnf install -y 1password-cli || echo "Warning: Could not install 1password-cli. See https://developer.1password.com/docs/cli/get-started/"
-        fi
     fi
+
+    install_1password_cli_linux
 
     if [[ "$HEADLESS" == "0" ]]; then
         install_ghostty_linux
