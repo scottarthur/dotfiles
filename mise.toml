@@ -28,18 +28,22 @@ fi
 
 [tasks.packages]
 description = "Install minimal OS packages and optional GUI apps (Ghostty, Nerd Font)"
+raw = true
 run = "./scripts/packages.sh"
 
 [tasks.tools]
 description = "Install mise toolchains/LSPs, custom agent CLIs, Sheldon plugins, and default Zsh"
+raw = true
 run = "./scripts/tools.sh"
 
 [tasks.ssh]
 description = "Fetch SSH keypair from 1Password into ~/.ssh, authorize it, and add it to ssh-agent"
+raw = true
 run = "./scripts/ssh.sh"
 
 [tasks.apply]
 description = "Full idempotent dotfiles bootstrap/sync (packages -> dotfiles -> tools -> ssh)"
+raw = true
 depends = ["packages"]
 run = [
     "mise dot apply --force --yes",

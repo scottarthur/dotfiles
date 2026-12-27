@@ -18,14 +18,33 @@ fetch_from_1password() {
         return 0
     fi
 
-    # Skip gracefully in non-interactive runs without an active session or service account token
-    if ! op vault list &>/dev/null; then
-        if [[ ! -t 0 && -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]; then
-            echo "Note: 1Password not signed in (non-interactive shell); run 'mise run ssh' later to install $SSH_KEY_PATH."
-            return 0
+    # Authenticate with 1Password (check configured accounts BEFORE calling `op vault list`,
+    # because `op vault list` itself prompts on /dev/tty when 0 accounts are configured)
+    if [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" || ( -n "${OP_CONNECT_HOST:-}" && -n "${OP_CONNECT_TOKEN:-}" ) ]]; then
+        if ! op vault list </dev/null &>/dev/null; then
+            echo "Warning: 1Password env authentication is configured but 'op vault list' failed; check your credentials." >&2
+            return 1
         fi
-        echo "Signing in to 1Password..."
-        eval "$(op signin)"
+    else
+        local account_count
+        account_count="$(op account list --format json </dev/null 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || echo 0)"
+        if [[ "$account_count" -eq 0 ]]; then
+            if [[ ! -t 0 ]]; then
+                echo "Note: No 1Password accounts configured (non-interactive shell); run 'mise run ssh' later to install $SSH_KEY_PATH."
+                return 0
+            fi
+            echo "No 1Password accounts configured. Running 'op account add'..."
+            op account add
+            echo "Signing in to 1Password..."
+            eval "$(op signin)"
+        elif ! op vault list </dev/null &>/dev/null; then
+            if [[ ! -t 0 ]]; then
+                echo "Note: 1Password not signed in (non-interactive shell); run 'mise run ssh' later to install $SSH_KEY_PATH."
+                return 0
+            fi
+            echo "Signing in to 1Password..."
+            eval "$(op signin)"
+        fi
     fi
 
     local vault_args=()
