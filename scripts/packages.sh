@@ -75,6 +75,7 @@ if [[ "$OS" == "Darwin" ]]; then
         fi
         brew list --cask font-iosevka-nerd-font &>/dev/null || brew install --cask font-iosevka-nerd-font
     fi
+    brew list --cask 1password-cli &>/dev/null || brew install --cask 1password-cli
 elif [[ "$OS" == "Linux" ]]; then
     if command -v apt-get &>/dev/null; then
         pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential)
@@ -88,6 +89,9 @@ elif [[ "$OS" == "Linux" ]]; then
             run_root apt-get update
             run_root apt-get install -y "${missing[@]}"
         fi
+        if ! command -v op &>/dev/null && apt-cache show 1password-cli &>/dev/null; then
+            run_root apt-get install -y 1password-cli
+        fi
     elif command -v dnf &>/dev/null; then
         pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
@@ -98,6 +102,9 @@ elif [[ "$OS" == "Linux" ]]; then
         if [[ ${#missing[@]} -gt 0 ]]; then
             echo "Installing dnf packages: ${missing[*]}..."
             run_root dnf install -y "${missing[@]}"
+        fi
+        if ! command -v op &>/dev/null; then
+            run_root dnf install -y 1password-cli || echo "Warning: Could not install 1password-cli. See https://developer.1password.com/docs/cli/get-started/"
         fi
     fi
 
