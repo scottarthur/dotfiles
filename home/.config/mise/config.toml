@@ -21,6 +21,8 @@ sheldon = "latest"
 starship = "latest"
 atuin = "latest"
 gh = "latest"
+jq = "latest"
+btop = "latest"
 
 # LSP servers (prioritized: go, python, ruby, bash, terraform)
 "go:golang.org/x/tools/gopls" = "latest"
