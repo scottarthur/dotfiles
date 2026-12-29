@@ -3,16 +3,181 @@ set -euo pipefail
 
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
-SSH_DIR="$HOME/.ssh"
+SSH_DIR="${SSH_DIR:-$HOME/.ssh}"
 SSH_KEY_PATH="${SSH_KEY_PATH:-$SSH_DIR/id_ed25519}"
 OP_SSH_ITEM="${OP_SSH_ITEM:-Homelab}"
 OP_SSH_VAULT="${OP_SSH_VAULT:-Private}"
 
-fetch_from_1password() {
-    if [[ -f "$SSH_KEY_PATH" && -f "${SSH_KEY_PATH}.pub" ]]; then
+KEY_INSTALLED=0
+EXISTING_KEY_FILES=()
+TMP_PRIV=""
+TMP_PUB=""
+
+cleanup_tmp_keys() {
+    rm -f "${TMP_PRIV:-}" "${TMP_PUB:-}"
+}
+trap cleanup_tmp_keys EXIT
+
+is_ssh_key_file() {
+    local file="$1"
+    [[ -d "$file" ]] && return 1
+    [[ -f "$file" || -L "$file" ]] || return 1
+
+    local base
+    base="$(basename "$file")"
+
+    if [[ "$base" == .* ]]; then
+        case "$file" in
+            "$SSH_KEY_PATH"|"${SSH_KEY_PATH}.pub"|"${SSH_KEY_PATH}-cert.pub")
+                return 0
+                ;;
+            *)
+                return 1
+                ;;
+        esac
+    fi
+
+    case "$base" in
+        config|known_hosts|known_hosts.old|authorized_keys|authorized_keys2|environment|rc)
+            return 1
+            ;;
+    esac
+
+    case "$file" in
+        "$SSH_KEY_PATH"|"${SSH_KEY_PATH}.pub"|"${SSH_KEY_PATH}-cert.pub")
+            return 0
+            ;;
+    esac
+
+    case "$base" in
+        *.pub|id_*|identity)
+            return 0
+            ;;
+    esac
+
+    if [[ -f "$file" && -r "$file" ]]; then
+        local first_line=""
+        IFS= read -r first_line < "$file" || true
+        case "$first_line" in
+            "-----BEGIN "*"PRIVATE KEY-----"*|"SSH PRIVATE KEY FILE FORMAT"*|"PuTTY-User-Key-File-"*)
+                return 0
+                ;;
+        esac
+    fi
+
+    return 1
+}
+
+collect_existing_key_files() {
+    local skip_target="${1:-0}"
+    EXISTING_KEY_FILES=()
+
+    if [[ -d "$SSH_DIR" ]]; then
+        local file
+        for file in "$SSH_DIR"/*; do
+            [[ -e "$file" || -L "$file" ]] || continue
+            if [[ "$skip_target" == "1" ]] && [[ "$file" == "$SSH_KEY_PATH" || "$file" == "${SSH_KEY_PATH}.pub" ]]; then
+                continue
+            fi
+            if is_ssh_key_file "$file"; then
+                EXISTING_KEY_FILES+=("$file")
+            fi
+        done
+    fi
+
+    if [[ "$skip_target" != "1" ]] && [[ "$(dirname "$SSH_KEY_PATH")" != "$SSH_DIR" ]]; then
+        local target
+        for target in "$SSH_KEY_PATH" "${SSH_KEY_PATH}.pub" "${SSH_KEY_PATH}-cert.pub"; do
+            if [[ -e "$target" || -L "$target" ]]; then
+                EXISTING_KEY_FILES+=("$target")
+            fi
+        done
+    fi
+}
+
+backup_existing_keypairs() {
+    local skip_target="${1:-0}"
+    collect_existing_key_files "$skip_target"
+
+    if [[ ${#EXISTING_KEY_FILES[@]} -eq 0 ]]; then
         return 0
     fi
 
+    local timestamp backup_dir suffix
+    timestamp="$(date +%Y%m%d-%H%M%S)"
+    backup_dir="$SSH_DIR/backup-$timestamp"
+    suffix=1
+    while [[ -e "$backup_dir" ]]; do
+        backup_dir="$SSH_DIR/backup-$timestamp-$suffix"
+        suffix=$((suffix + 1))
+    done
+
+    mkdir -p "$backup_dir"
+    chmod 700 "$backup_dir"
+
+    echo "Moving existing SSH key files out of the way to $backup_dir:"
+    local file base dest
+    for file in "${EXISTING_KEY_FILES[@]}"; do
+        base="$(basename "$file")"
+        dest="$backup_dir/$base"
+        if [[ -e "$dest" || -L "$dest" ]]; then
+            dest="$backup_dir/${base}.custom"
+            local n=1
+            while [[ -e "$dest" || -L "$dest" ]]; do
+                dest="$backup_dir/${base}.custom-$n"
+                n=$((n + 1))
+            done
+        fi
+        mv "$file" "$dest"
+        echo "  - $base"
+    done
+}
+
+confirm_ssh_install() {
+    if [[ -n "${DOTFILES_INSTALL_SSH_KEY:-}" ]]; then
+        case "$DOTFILES_INSTALL_SSH_KEY" in
+            1|[yY]|[yY][eE][sS]|[tT][rR][uU][eE])
+                return 0
+                ;;
+            0|[nN]|[nN][oO]|[fF][aA][lL][sS][eE])
+                echo "Skipping '$OP_SSH_ITEM' SSH keypair install."
+                return 1
+                ;;
+            *)
+                echo "Warning: Unrecognized DOTFILES_INSTALL_SSH_KEY='$DOTFILES_INSTALL_SSH_KEY'; ignoring." >&2
+                ;;
+        esac
+    fi
+
+    if [[ ! -t 0 ]]; then
+        if [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" || ( -n "${OP_CONNECT_HOST:-}" && -n "${OP_CONNECT_TOKEN:-}" ) ]]; then
+            return 0
+        fi
+        echo "Note: Non-interactive shell; skipping '$OP_SSH_ITEM' SSH keypair install. Run 'mise run ssh' interactively to install."
+        return 1
+    fi
+
+    collect_existing_key_files 0
+    if [[ ${#EXISTING_KEY_FILES[@]} -gt 0 ]]; then
+        echo "Existing SSH key files found in $SSH_DIR; they will be moved to a backup directory if you proceed."
+    fi
+
+    local reply=""
+    if ! read -r -p "Install the '$OP_SSH_ITEM' SSH keypair from 1Password into $SSH_KEY_PATH? [y/N] " reply; then
+        echo
+    fi
+    case "$reply" in
+        [yY]|[yY][eE][sS])
+            return 0
+            ;;
+        *)
+            echo "Skipping '$OP_SSH_ITEM' SSH keypair install."
+            return 1
+            ;;
+    esac
+}
+
+fetch_from_1password() {
     if ! command -v op &>/dev/null; then
         echo "Note: 1Password CLI (op) not found; skipping SSH key install."
         return 0
@@ -62,25 +227,40 @@ fetch_from_1password() {
     mkdir -p "$SSH_DIR"
     chmod 700 "$SSH_DIR"
 
-    local tmp_priv tmp_pub
-    tmp_priv="$(mktemp "$SSH_DIR/.priv.XXXXXX")"
-    tmp_pub="$(mktemp "$SSH_DIR/.pub.XXXXXX")"
-    trap 'rm -f "$tmp_priv" "$tmp_pub"' RETURN
+    TMP_PRIV="$(mktemp "$SSH_DIR/.priv.XXXXXX")"
+    TMP_PUB="$(mktemp "$SSH_DIR/.pub.XXXXXX")"
 
     echo "Fetching SSH keypair from 1Password item '$OP_SSH_ITEM'..."
-    op read "op://${vault_id}/${item_id}/private key?ssh-format=openssh" > "$tmp_priv"
-    op read "op://${vault_id}/${item_id}/public key" > "$tmp_pub"
+    op read "op://${vault_id}/${item_id}/private key?ssh-format=openssh" > "$TMP_PRIV"
+    op read "op://${vault_id}/${item_id}/public key" > "$TMP_PUB"
 
-    if [[ ! -s "$tmp_priv" || ! -s "$tmp_pub" ]]; then
+    if [[ ! -s "$TMP_PRIV" || ! -s "$TMP_PUB" ]]; then
         echo "Error: Retrieved empty SSH key material from 1Password item '$OP_SSH_ITEM'." >&2
         return 1
     fi
 
-    chmod 600 "$tmp_priv"
-    chmod 644 "$tmp_pub"
-    mv "$tmp_priv" "$SSH_KEY_PATH"
-    mv "$tmp_pub" "${SSH_KEY_PATH}.pub"
-    echo "Installed SSH keypair to $SSH_KEY_PATH{,.pub}"
+    if [[ -f "$SSH_KEY_PATH" && -f "${SSH_KEY_PATH}.pub" ]] \
+        && cmp -s "$TMP_PRIV" "$SSH_KEY_PATH" \
+        && cmp -s "$TMP_PUB" "${SSH_KEY_PATH}.pub"; then
+        backup_existing_keypairs 1
+        chmod 600 "$SSH_KEY_PATH"
+        chmod 644 "${SSH_KEY_PATH}.pub"
+        rm -f "$TMP_PRIV" "$TMP_PUB"
+        TMP_PRIV=""
+        TMP_PUB=""
+        echo "SSH keypair at $SSH_KEY_PATH{,.pub} is already up to date."
+    else
+        backup_existing_keypairs 0
+        mkdir -p "$(dirname "$SSH_KEY_PATH")"
+        chmod 600 "$TMP_PRIV"
+        chmod 644 "$TMP_PUB"
+        mv "$TMP_PRIV" "$SSH_KEY_PATH"
+        mv "$TMP_PUB" "${SSH_KEY_PATH}.pub"
+        TMP_PRIV=""
+        TMP_PUB=""
+        echo "Installed SSH keypair to $SSH_KEY_PATH{,.pub}"
+    fi
+    KEY_INSTALLED=1
 }
 
 authorize_ssh_key() {
@@ -137,6 +317,10 @@ add_to_ssh_agent() {
     fi
 }
 
-fetch_from_1password
-authorize_ssh_key
-add_to_ssh_agent
+if confirm_ssh_install; then
+    fetch_from_1password
+    if [[ "$KEY_INSTALLED" == "1" ]]; then
+        authorize_ssh_key
+        add_to_ssh_agent
+    fi
+fi
