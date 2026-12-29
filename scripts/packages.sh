@@ -89,6 +89,174 @@ configure_mdns_linux() {
     fi
 }
 
+is_podman_docker_shim() {
+    local docker_bin
+    docker_bin="$(command -v docker 2>/dev/null || true)"
+    [[ -n "$docker_bin" && -r "$docker_bin" ]] || return 1
+    [[ "$(head -c 2 "$docker_bin" 2>/dev/null)" == "#!" ]] && \
+        grep -qE 'exec[[:space:]]+([^[:space:]]*/)?podman([[:space:]]|$)' "$docker_bin" 2>/dev/null
+}
+
+existing_container_runtime() {
+    if command -v docker &>/dev/null && ! is_podman_docker_shim; then
+        echo "docker"
+        return 0
+    fi
+    if command -v dockerd &>/dev/null; then
+        echo "dockerd"
+        return 0
+    fi
+    if command -v nerdctl &>/dev/null; then
+        echo "nerdctl"
+        return 0
+    fi
+    if command -v colima &>/dev/null; then
+        echo "colima"
+        return 0
+    fi
+    if command -v orbctl &>/dev/null || command -v orb &>/dev/null || [[ -d "/Applications/OrbStack.app" || -d "$HOME/Applications/OrbStack.app" ]]; then
+        echo "orbstack"
+        return 0
+    fi
+    if command -v limactl &>/dev/null; then
+        echo "lima"
+        return 0
+    fi
+    if command -v finch &>/dev/null; then
+        echo "finch"
+        return 0
+    fi
+    if [[ "$OS" == "Darwin" ]]; then
+        if [[ -d "/Applications/Docker.app" || -d "$HOME/Applications/Docker.app" || -x "$HOME/.docker/bin/docker" || -S "$HOME/.docker/run/docker.sock" ]]; then
+            echo "Docker Desktop"
+            return 0
+        fi
+        if [[ -S "$HOME/.orbstack/run/docker.sock" ]]; then
+            echo "orbstack"
+            return 0
+        fi
+        if [[ -d "/Applications/Rancher Desktop.app" || -d "$HOME/Applications/Rancher Desktop.app" || -S "$HOME/.rd/docker.sock" ]]; then
+            echo "Rancher Desktop"
+            return 0
+        fi
+    fi
+    if [[ -S /var/run/docker.sock ]] && ! command -v podman &>/dev/null; then
+        echo "docker.sock"
+        return 0
+    fi
+    return 1
+}
+
+install_podman_compose_v2() {
+    local compose_version="v2.40.3"
+    local dest="$HOME/.local/bin/docker-compose"
+
+    local candidate
+    for candidate in "$(command -v docker-compose 2>/dev/null || true)" "$dest" /usr/libexec/docker/cli-plugins/docker-compose; do
+        if [[ -n "$candidate" && -x "$candidate" ]] && "$candidate" version --short 2>/dev/null | grep -qE '^v?2\.'; then
+            return 0
+        fi
+    done
+
+    local os arch
+    case "$OS" in
+        Linux) os="linux" ;;
+        Darwin) os="darwin" ;;
+        *) return 0 ;;
+    esac
+    case "$(uname -m)" in
+        x86_64|amd64) arch="x86_64" ;;
+        aarch64|arm64) arch="aarch64" ;;
+        *)
+            echo "Warning: Unsupported architecture '$(uname -m)' for docker-compose binary."
+            return 0
+            ;;
+    esac
+
+    local asset="docker-compose-${os}-${arch}"
+    local base_url="https://github.com/docker/compose/releases/download/${compose_version}"
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+
+    echo "Installing Docker Compose ${compose_version} to ${dest}..."
+    if curl -fsSL "${base_url}/${asset}" -o "${tmp_dir}/${asset}" && \
+       curl -fsSL "${base_url}/${asset}.sha256" -o "${tmp_dir}/${asset}.sha256"; then
+        local expected actual
+        expected="$(awk '{print $1}' "${tmp_dir}/${asset}.sha256")"
+        if command -v sha256sum &>/dev/null; then
+            actual="$(sha256sum "${tmp_dir}/${asset}" | awk '{print $1}')"
+        elif command -v shasum &>/dev/null; then
+            actual="$(shasum -a 256 "${tmp_dir}/${asset}" | awk '{print $1}')"
+        else
+            actual="$expected"
+        fi
+
+        if [[ -n "$expected" && "$actual" == "$expected" ]]; then
+            mkdir -p "$HOME/.local/bin"
+            chmod +x "${tmp_dir}/${asset}"
+            mv "${tmp_dir}/${asset}" "$dest"
+        else
+            echo "Warning: Checksum mismatch for ${asset}; skipping docker-compose install." >&2
+        fi
+    else
+        echo "Warning: Could not download Docker Compose ${compose_version}." >&2
+    fi
+    rm -rf "$tmp_dir"
+}
+
+configure_podman_linux() {
+    command -v podman &>/dev/null || return 0
+
+    if [[ ! -e /etc/containers/nodocker ]]; then
+        run_root mkdir -p /etc/containers
+        run_root touch /etc/containers/nodocker
+    fi
+
+    if [[ ${EUID:-$(id -u)} -ne 0 && -d /run/systemd/system ]] && command -v systemctl &>/dev/null; then
+        if systemctl --user cat podman.socket &>/dev/null; then
+            if ! systemctl --user is-enabled --quiet podman.socket || ! systemctl --user is-active --quiet podman.socket; then
+                echo "Enabling and starting rootless podman.socket..."
+                systemctl --user enable --now podman.socket || \
+                    echo "Warning: Could not enable/start user podman.socket. Run: systemctl --user enable --now podman.socket"
+            fi
+        fi
+    fi
+
+    if [[ ${EUID:-$(id -u)} -ne 0 && -f /etc/subuid ]] && ! grep -q "^${USER}:" /etc/subuid; then
+        echo "Warning: No /etc/subuid entry for $USER; rootless Podman may require: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER"
+    fi
+
+    install_podman_compose_v2
+}
+
+configure_podman_macos() {
+    command -v podman &>/dev/null || return 0
+
+    if ! command -v docker &>/dev/null && [[ ! -e "$HOME/.local/bin/docker" ]]; then
+        mkdir -p "$HOME/.local/bin"
+        cat > "$HOME/.local/bin/docker" <<'EOF'
+#!/bin/sh
+exec podman "$@"
+EOF
+        chmod +x "$HOME/.local/bin/docker"
+    fi
+
+    if ! podman machine list --format '{{.Name}}' 2>/dev/null | grep -q .; then
+        echo "Initializing default Podman machine..."
+        podman machine init || {
+            echo "Warning: Could not initialize Podman machine. Run: podman machine init && podman machine start"
+            return 0
+        }
+    fi
+    if ! podman machine list --format '{{.Running}}' 2>/dev/null | grep -qi '^true$'; then
+        echo "Starting Podman machine..."
+        podman machine start || \
+            echo "Warning: Could not start Podman machine. Run: podman machine start"
+    fi
+
+    install_podman_compose_v2
+}
+
 install_1password_cli_linux() {
     command -v op &>/dev/null && return 0
     echo "Installing 1Password CLI..."
@@ -142,9 +310,17 @@ if [[ "$OS" == "Darwin" ]]; then
         eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
     fi
 
+    EXISTING_RUNTIME="$(existing_container_runtime || true)"
+
     for f in git curl wget xz zsh; do
         brew list --formula "$f" &>/dev/null || brew install "$f"
     done
+    if [[ -n "$EXISTING_RUNTIME" ]]; then
+        echo "Container runtime already present ($EXISTING_RUNTIME); skipping Podman setup."
+    else
+        command -v podman &>/dev/null || brew list --formula podman &>/dev/null || brew install podman
+        configure_podman_macos
+    fi
 
     if [[ "$HEADLESS" == "0" ]]; then
         if [[ ! -d "/Applications/Ghostty.app" ]] && ! brew list --cask ghostty &>/dev/null; then
@@ -154,9 +330,11 @@ if [[ "$OS" == "Darwin" ]]; then
     fi
     brew list --cask 1password-cli &>/dev/null || brew install --cask 1password-cli
 elif [[ "$OS" == "Linux" ]]; then
+    EXISTING_RUNTIME="$(existing_container_runtime || true)"
     mdns_changed=0
     if command -v apt-get &>/dev/null; then
         pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential gnupg ca-certificates avahi-daemon libnss-mdns avahi-utils)
+        [[ -z "$EXISTING_RUNTIME" ]] && pkgs+=(podman podman-docker)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
@@ -176,6 +354,7 @@ elif [[ "$OS" == "Linux" ]]; then
         fi
     elif command -v dnf &>/dev/null; then
         pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make avahi nss-mdns avahi-tools)
+        [[ -z "$EXISTING_RUNTIME" ]] && pkgs+=(podman podman-docker)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
@@ -193,6 +372,11 @@ elif [[ "$OS" == "Linux" ]]; then
     fi
 
     configure_mdns_linux "$mdns_changed"
+    if [[ -n "$EXISTING_RUNTIME" ]]; then
+        echo "Container runtime already present ($EXISTING_RUNTIME); skipping Podman setup."
+    else
+        configure_podman_linux
+    fi
 
     install_1password_cli_linux
 

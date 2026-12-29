@@ -12,6 +12,12 @@
 "~/.profile/mise-shims" = { block = '''
 export GOPATH="${GOPATH:-$HOME/go}"
 export GOBIN="$GOPATH/bin"
+if [ -d "$HOME/.local/bin" ]; then
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) export PATH="$HOME/.local/bin:$PATH" ;;
+    esac
+fi
 if [ -d "$GOBIN" ]; then
     case ":$PATH:" in
         *":$GOBIN:"*) ;;
@@ -33,7 +39,7 @@ fi
 ''' }
 
 [tasks.packages]
-description = "Install minimal OS packages (including mDNS/Avahi on Linux) and optional GUI apps (Ghostty, Nerd Font)"
+description = "Install minimal OS packages (including Podman and Linux mDNS/Avahi) and optional GUI apps (Ghostty, Nerd Font)"
 raw = true
 run = "./scripts/packages.sh"
 

@@ -9,7 +9,7 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
 - **Manager & Toolchains:** [mise](https://mise.jdx.dev)
   - Native dotfiles (`[dotfiles]` in `mise.toml`): `mise dot apply`, `mise dot diff`, `mise dot status` (uses `symlink-each`, OS-scoped entries, and a managed `~/.profile` block)
   - Repo tasks (`mise.toml`): `apply`, `packages`, `tools`
-  - Global tools (`~/.config/mise/config.toml`): Go, Python, Ruby, Node, Rust, Neovim, `tree-sitter`, `ripgrep`, `fd`, `fzf`, `direnv`, `zoxide`, `sheldon`, `starship`, `atuin`, `gh`, and 10 LSP servers (`gopls`, `pyright`, `ruby-lsp`, `bash-language-server`, `terraform-ls`, `lua-language-server`, `rust-analyzer`, `typescript-language-server`, `vscode-langservers-extracted`, `yaml-language-server`)
+  - Global tools (`~/.config/mise/config.toml`): Go, Python, Ruby, Node, Rust, Neovim, `tree-sitter`, `ripgrep`, `fd`, `fzf`, `direnv`, `zoxide`, `sheldon`, `starship`, `atuin`, `gh`, `jq`, `btop`, and 10 LSP servers (`gopls`, `pyright`, `ruby-lsp`, `bash-language-server`, `terraform-ls`, `lua-language-server`, `rust-analyzer`, `typescript-language-server`, `vscode-langservers-extracted`, `yaml-language-server`)
   - Shims (`~/.local/share/mise/shims`) exposed to interactive shells, non-interactive shells, login shells, systemd user sessions, Neovim, and coding agents
 - **Terminal (Desktop/GUI):** [Ghostty](https://ghostty.org) (`Iosevka Nerd Font`, size 16, `ssh-env` / `ssh-terminfo`)
 - **Multiplexer:** [Herdr TUI](https://herdr.dev) (`Ctrl-j` prefix, Catppuccin theme, native agent state & Kitty graphics passthrough)
@@ -19,6 +19,7 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
   - History: [Atuin](https://atuin.sh) (`keymap_mode = "auto"`)
 - **Readline:** `~/.inputrc` (`editing-mode vi` for bash, python, sqlite3, etc.)
 - **Editor:** Neovim 0.12+ native-first (`vim.pack`, built-in `catppuccin` Mocha, native statusline/progress/completion/LSP/indent guides, `telescope`, `nvim-treesitter`, `nvim-lspconfig`, `gitsigns`, `nvim-surround`, `nvim-dap`)
+- **Containers:** Podman (rootless on Linux, `podman machine` on macOS) with `docker` CLI shim (`podman-docker` on Linux, `~/.local/bin/docker` on macOS) and Docker Compose v2 (`~/.local/bin/docker-compose`), installed only when no container runtime is already present
 - **Agents:** [Pi coding agent](https://pi.dev) (see [docs/pi.md](docs/pi.md)), [Antigravity CLI](https://antigravity.google) (`agy`)
 
 ## Repository Layout
@@ -28,7 +29,7 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
 ├── mise.toml                 # Native [dotfiles] entries + bootstrap tasks (apply, packages, tools)
 ├── bootstrap.sh              # Zero-prerequisite bootstrap (installs mise, runs `mise run apply`)
 ├── scripts/
-│   ├── packages.sh           # Minimal OS packages (incl. mDNS/Avahi on Linux) + Ghostty & Nerd Font (non-headless)
+│   ├── packages.sh           # Minimal OS packages (incl. Podman & Linux mDNS/Avahi) + Ghostty & Nerd Font (non-headless)
 │   └── tools.sh              # Runs `mise install -y`, installs herdr/pi/agy, syncs sheldon, sets zsh
 ├── docs/
 └── home/
@@ -46,6 +47,7 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
     │   ├── git/config
     │   ├── git/ignore
     │   ├── gh/config.yml
+    │   ├── containers/containers.conf
     │   └── ghostty/config
     └── .pi/agent/settings.json
 ```
