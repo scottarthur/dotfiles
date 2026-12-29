@@ -55,6 +55,40 @@ install_ghostty_linux() {
     fi
 }
 
+configure_mdns_linux() {
+    local mdns_changed="${1:-0}"
+
+    if [[ -d /run/systemd/system ]] && command -v systemctl &>/dev/null; then
+        if systemctl cat avahi-daemon.service &>/dev/null; then
+            if ! systemctl is-enabled --quiet avahi-daemon || ! systemctl is-active --quiet avahi-daemon; then
+                echo "Enabling and starting avahi-daemon..."
+                run_root systemctl enable --now avahi-daemon
+                mdns_changed=1
+            fi
+        fi
+    fi
+
+    if [[ "$mdns_changed" == "1" ]]; then
+        if [[ -d /run/systemd/system ]] && command -v firewall-cmd &>/dev/null && systemctl is-active --quiet firewalld; then
+            if ! run_root firewall-cmd --query-service=mdns &>/dev/null || ! run_root firewall-cmd --permanent --query-service=mdns &>/dev/null; then
+                echo "Allowing mDNS through firewalld..."
+                (run_root firewall-cmd --add-service=mdns --permanent >/dev/null && run_root firewall-cmd --reload >/dev/null) || \
+                    echo "Warning: Could not allow mDNS in firewalld."
+            fi
+        elif command -v ufw &>/dev/null && grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then
+            if ! run_root ufw status 2>/dev/null | grep -qiE '(^|[^0-9])5353/udp\b.*\bALLOW\b|\bmdns\b.*\bALLOW\b'; then
+                echo "Allowing mDNS (5353/udp) through ufw..."
+                run_root ufw allow 5353/udp comment 'mDNS' >/dev/null || \
+                    echo "Warning: Could not allow mDNS in ufw."
+            fi
+        fi
+    fi
+
+    if [[ -f /etc/nsswitch.conf ]] && ! grep -qE '^hosts:.*mdns' /etc/nsswitch.conf; then
+        echo "Warning: /etc/nsswitch.conf hosts line does not reference mdns; .local name resolution may require manual setup."
+    fi
+}
+
 install_1password_cli_linux() {
     command -v op &>/dev/null && return 0
     echo "Installing 1Password CLI..."
@@ -120,20 +154,28 @@ if [[ "$OS" == "Darwin" ]]; then
     fi
     brew list --cask 1password-cli &>/dev/null || brew install --cask 1password-cli
 elif [[ "$OS" == "Linux" ]]; then
+    mdns_changed=0
     if command -v apt-get &>/dev/null; then
-        pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential gnupg ca-certificates)
+        pkgs=(git curl wget tar unzip xz-utils fontconfig zsh build-essential gnupg ca-certificates avahi-daemon libnss-mdns avahi-utils)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
-            dpkg -s "$p" &>/dev/null || missing+=("$p")
+            if ! dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -qx 'install ok installed'; then
+                missing+=("$p")
+            fi
         done
         if [[ ${#missing[@]} -gt 0 ]]; then
             echo "Installing apt packages: ${missing[*]}..."
             run_root apt-get update
             run_root apt-get install -y "${missing[@]}"
+            for p in "${missing[@]}"; do
+                case "$p" in
+                    avahi-daemon|libnss-mdns|avahi-utils) mdns_changed=1 ;;
+                esac
+            done
         fi
     elif command -v dnf &>/dev/null; then
-        pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make)
+        pkgs=(git curl wget tar unzip xz fontconfig zsh gcc gcc-c++ make avahi nss-mdns avahi-tools)
         [[ "$HEADLESS" == "0" ]] && pkgs+=(xclip wl-clipboard)
         missing=()
         for p in "${pkgs[@]}"; do
@@ -142,8 +184,15 @@ elif [[ "$OS" == "Linux" ]]; then
         if [[ ${#missing[@]} -gt 0 ]]; then
             echo "Installing dnf packages: ${missing[*]}..."
             run_root dnf install -y "${missing[@]}"
+            for p in "${missing[@]}"; do
+                case "$p" in
+                    avahi|nss-mdns|avahi-tools) mdns_changed=1 ;;
+                esac
+            done
         fi
     fi
+
+    configure_mdns_linux "$mdns_changed"
 
     install_1password_cli_linux
 

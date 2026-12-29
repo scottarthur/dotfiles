@@ -26,8 +26,14 @@ if [ -d "$HOME/.local/share/mise/shims" ]; then
 fi
 ''' }
 
+# Ensure ~/.gitconfig exists as a regular file so `git config --global` writes machine-local overrides
+# there (which take precedence over ~/.config/git/config) instead of mutating the symlinked dotfiles repo
+"~/.gitconfig/git-local" = { block = '''
+# Machine-local Git overrides live here (Git reads ~/.config/git/config first, then ~/.gitconfig).
+''' }
+
 [tasks.packages]
-description = "Install minimal OS packages and optional GUI apps (Ghostty, Nerd Font)"
+description = "Install minimal OS packages (including mDNS/Avahi on Linux) and optional GUI apps (Ghostty, Nerd Font)"
 raw = true
 run = "./scripts/packages.sh"
 

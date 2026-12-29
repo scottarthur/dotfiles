@@ -1,0 +1,27 @@
+[user]
+	name = Scott Arthur
+	email = srarthur@gmail.com
+
+[core]
+	editor = nvim
+
+[init]
+	defaultBranch = main
+
+[pull]
+	ff = only
+
+[push]
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+
+[diff]
+	colorMoved = default
+
+[merge]
+	conflictstyle = diff3
+
+[rebase]
+	autoStash = true

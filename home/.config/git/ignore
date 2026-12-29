@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# Editors (Vim/Neovim swap files)
+*.swp
+*.swo
+.*.swp
+.*.swo

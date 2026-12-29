@@ -28,7 +28,7 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
 ├── mise.toml                 # Native [dotfiles] entries + bootstrap tasks (apply, packages, tools)
 ├── bootstrap.sh              # Zero-prerequisite bootstrap (installs mise, runs `mise run apply`)
 ├── scripts/
-│   ├── packages.sh           # Minimal OS packages + Ghostty & Nerd Font (non-headless)
+│   ├── packages.sh           # Minimal OS packages (incl. mDNS/Avahi on Linux) + Ghostty & Nerd Font (non-headless)
 │   └── tools.sh              # Runs `mise install -y`, installs herdr/pi/agy, syncs sheldon, sets zsh
 ├── docs/
 └── home/
@@ -43,6 +43,8 @@ Minimalist, cross-platform (macOS + Debian/Ubuntu/Linux Mint + Fedora) dotfile a
     │   ├── atuin/config.toml
     │   ├── herdr/config.toml
     │   ├── nvim/init.lua
+    │   ├── git/config
+    │   ├── git/ignore
     │   ├── gh/config.yml
     │   └── ghostty/config
     └── .pi/agent/settings.json
@@ -77,3 +79,4 @@ Machine-specific or private settings (not committed) can live in:
 
 - `~/.zshrc.local`
 - `~/.config/zsh/private-config.zsh`
+- `~/.gitconfig` (machine-local Git overrides; takes precedence over `~/.config/git/config`)
